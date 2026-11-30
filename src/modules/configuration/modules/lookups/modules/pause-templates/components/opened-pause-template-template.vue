@@ -26,6 +26,7 @@
         :model-value="item.duration ? Number(item.duration) : null"
         class="opened-pause-template-template__duration"
         :max-fraction-digits="0"
+        :min="0"
         :disabled="disableUserInput"
         :regle-validation="getDurationValidation(index)"
         required
