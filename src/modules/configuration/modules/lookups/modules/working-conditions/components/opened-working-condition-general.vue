@@ -24,6 +24,7 @@
           :disabled="disableUserInput"
           :label="t('lookups.workingConditions.vacationDaysPerYear')"
           :max-fraction-digits="0"
+          :min="0"
           :regle-validation="validationFields?.vacation"
         />
         <wt-input-number
@@ -31,6 +32,7 @@
           :disabled="disableUserInput"
           :label="t('lookups.workingConditions.sickLeavesPerYear')"
           :max-fraction-digits="0"
+          :min="0"
           :regle-validation="validationFields?.sickLeaves"
         />
         <wt-input-number
@@ -38,6 +40,7 @@
           :disabled="disableUserInput"
           :label="t('lookups.workingConditions.daysOffPerYear')"
           :max-fraction-digits="0"
+          :min="0"
           :regle-validation="validationFields?.daysOff"
         />
       </div>
@@ -47,6 +50,7 @@
           :disabled="disableUserInput"
           :label="t('lookups.workingConditions.workdayDuration')"
           :max-fraction-digits="0"
+          :min="0"
           :regle-validation="validationFields?.workdayHours"
         />
         <wt-input-number
@@ -54,6 +58,7 @@
           :disabled="disableUserInput"
           :label="t('lookups.workingConditions.workdaysPerMonth')"
           :max-fraction-digits="0"
+          :min="0"
           :regle-validation="validationFields?.workdaysPerMonth"
         />
         <wt-input-number
@@ -61,6 +66,7 @@
           :disabled="disableUserInput"
           :label="t('lookups.workingConditions.pauseDuration')"
           :max-fraction-digits="0"
+          :min="0"
           :regle-validation="validationFields?.pauseDuration"
         />
         <wt-single-select
