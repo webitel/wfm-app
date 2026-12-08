@@ -49,7 +49,7 @@
           v-model:model-value="modelValue.workdayHours"
           :disabled="disableUserInput"
           :label="t('lookups.workingConditions.workdayDuration')"
-          :max-fraction-digits="0"
+          :max-fraction-digits="2"
           :min="0"
           :regle-validation="validationFields?.workdayHours"
         />
