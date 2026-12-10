@@ -21,6 +21,7 @@
 		"typecheck:ci": "true"
 	},
 	"dependencies": {
+		"@regle/schemas": "^1.30.2",
 		"@vueuse/core": "^14.x",
 		"@webitel/api-services": "~26.12",
 		"@webitel/ui-datalist": "~26.12",
