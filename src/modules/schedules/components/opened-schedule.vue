@@ -1,5 +1,5 @@
 <template>
-  <!-- [Claude] The schedule page: only the header until US_05.05 builds its agents and calendar. -->
+  <!-- [Claude] The schedule page: the header and the Scheduler skeleton; its parts come task by task. -->
   <wt-page-wrapper :actions-panel="false">
     <template #header>
       <wt-page-header
@@ -9,6 +9,24 @@
         <wt-breadcrumb :path="path" />
       </wt-page-header>
     </template>
+
+    <template #main>
+      <section class="opened-schedule">
+        <wt-scheduler
+          v-if="schedulerProps.date"
+          v-bind="schedulerProps"
+        >
+          <template #controls>
+            <!-- [Claude] Temporary view switch until Scheduler controls (US_05.08) replace it. -->
+            <wt-tabs
+              :current="currentViewTab"
+              :tabs="viewTabs"
+              @change="changeView"
+            />
+          </template>
+        </wt-scheduler>
+      </section>
+    </template>
   </wt-page-wrapper>
 </template>
 
@@ -16,10 +34,12 @@
 import type { WfmWorkingSchedule } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
+import { WtScheduler } from '@webitel/ui-sdk/modules/Scheduler';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { WorkingSchedulesAPI } from '../api/workingSchedules';
+import { useTemporarySchedulerProps } from '../composables/useTemporarySchedulerProps';
 
 const props = defineProps<{
 	id: string;
@@ -42,6 +62,9 @@ watch(
 	},
 );
 
+const { schedulerProps, viewTabs, currentViewTab, changeView } =
+	useTemporarySchedulerProps(schedule);
+
 const path = computed(() => [
 	{
 		name: t('wfm'),
@@ -56,3 +79,10 @@ const path = computed(() => [
 	},
 ]);
 </script>
+
+<style scoped>
+.opened-schedule {
+  height: 100%;
+  min-height: 0;
+}
+</style>
