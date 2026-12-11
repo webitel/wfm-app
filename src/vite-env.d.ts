@@ -3,7 +3,6 @@
 
 interface ImportMetaEnv {
 	readonly VITE_STAGING_ENV: string;
-	readonly VITE_WFM_MOCK?: string;
 }
 
 interface ImportMeta {

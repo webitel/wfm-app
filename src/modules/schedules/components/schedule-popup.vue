@@ -6,11 +6,15 @@
     @close="emit('close')"
   >
     <template #title>
-      {{ schedule ? t('schedules.editSchedule') : t('schedules.createSchedule') }}
+      {{ id ? t('schedules.editSchedule') : t('schedules.createSchedule') }}
     </template>
 
     <template #main>
-      <section class="schedule-popup__form">
+      <wt-loader v-if="isLoading" />
+      <section
+        v-else
+        class="schedule-popup__form"
+      >
         <wt-input-text
           v-model:model-value="draft.name"
           :disabled="isActiveState"
@@ -86,8 +90,8 @@
 
     <template #actions>
       <wt-button
-        :disabled="r$.$invalid"
-        :loading="loading"
+        :disabled="isLoading || r$.$invalid"
+        :loading="isSaving"
         @click="save"
       >
         {{ t('reusable.save') }}
@@ -102,9 +106,10 @@
   </wt-popup>
 
   <schedule-edit-confirmation-popup
-    :changes="changesToConfirm"
-    @close="changesToConfirm = null"
-    @confirm="confirm"
+    :callback="runSave"
+    :changed-field="changedField"
+    :shown="isConfirmationShown"
+    @close="isConfirmationShown = false"
   />
 </template>
 
@@ -122,91 +127,117 @@ import { ButtonColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { WorkingSchedulesAPI } from '../api/workingSchedules';
 import { ScheduleChangedField } from '../enums/ScheduleChangedField';
 import ScheduleEditConfirmationPopup from './schedule-edit-confirmation-popup.vue';
 
 const props = defineProps<{
 	shown: boolean;
-	/** [Claude] The schedule to edit, as read; none = create a new one. */
-	schedule?: WfmWorkingSchedule | null;
-	loading?: boolean;
+	/** [Claude] The schedule to edit; none = create a new one. */
+	id?: string | null;
+	/** [Claude] Saves the draft; `schedule` is the edited one as read, null on create. */
+	onSave: (
+		draft: WfmWorkingSchedule,
+		schedule: WfmWorkingSchedule | null,
+	) => Promise<unknown>;
 }>();
 
 const emit = defineEmits<{
 	close: [];
-	save: [
-		schedule: WfmWorkingSchedule,
-	];
 }>();
 
 const { t } = useI18n();
 
 const draft = ref<WfmWorkingSchedule>({});
+const schedule = ref<WfmWorkingSchedule | null>(null);
+const isLoading = ref(false);
+const isSaving = ref(false);
 
 const { r$ } = useRegleSchema(draft, workingScheduleSchema, {
 	autoDirty: true,
 });
 
+// [Claude] Edit reads the schedule first: the update needs its latest etag.
+const loadSchedule = async () => {
+	if (!props.id) return null;
+	isLoading.value = true;
+	try {
+		return await WorkingSchedulesAPI.get({
+			itemId: props.id,
+		});
+	} finally {
+		isLoading.value = false;
+	}
+};
+
 watch(
 	() => props.shown,
-	(isShown) => {
-		if (isShown)
-			r$.$reset({
-				// [Claude] A new schedule takes the schema defaults; an edited one is copied, since
-				// [Claude] parsing it would drop the fields the schema does not list (id, etag, state).
-				toState: props.schedule
-					? {
-							...props.schedule,
-						}
-					: (getDefaultsFromZodSchema(
-							workingScheduleSchema,
-							{},
-						) as WfmWorkingSchedule),
-			});
+	async (isShown) => {
+		if (!isShown) return;
+		schedule.value = await loadSchedule();
+		r$.$reset({
+			// [Claude] A new schedule takes the schema defaults; an edited one is copied, since
+			// [Claude] parsing it would drop the fields the schema does not list (id, etag, state).
+			toState: schedule.value
+				? {
+						...schedule.value,
+					}
+				: (getDefaultsFromZodSchema(
+						workingScheduleSchema,
+						{},
+					) as WfmWorkingSchedule),
+		});
 	},
 );
 
 // [Claude] In an active schedule only the outside-activity switch can change.
 const isActiveState = computed(
 	() =>
-		props.schedule?.state ===
+		schedule.value?.state ===
 		WfmWorkingScheduleState.WorkingScheduleStateActive,
 );
 
 /* [Claude] ------------------------------------------------- Edit confirmation */
 
-const changesToConfirm = ref<ScheduleChangedField | null>(null);
+// [Claude] US_05.04: a new team or calendar deletes every shift.
+const isAssignmentChanged = computed(
+	() =>
+		!!schedule.value &&
+		(schedule.value.team?.id !== draft.value.team?.id ||
+			schedule.value.calendar?.id !== draft.value.calendar?.id),
+);
 
-const confirm = () => {
-	changesToConfirm.value = null;
-	emit('save', draft.value);
+// [Claude] US_05.04: a period that no longer covers the old one deletes the shifts outside it.
+const isPeriodNarrowed = computed(
+	() =>
+		!!schedule.value &&
+		(Number(draft.value.startDateAt) > Number(schedule.value.startDateAt) ||
+			Number(draft.value.endDateAt) < Number(schedule.value.endDateAt)),
+);
+
+const changedField = computed(() => {
+	if (isAssignmentChanged.value) return ScheduleChangedField.Assignment;
+	if (isPeriodNarrowed.value) return ScheduleChangedField.Period;
+	return null;
+});
+
+const isConfirmationShown = ref(false);
+
+const runSave = async () => {
+	isSaving.value = true;
+	try {
+		await props.onSave(draft.value, schedule.value);
+	} finally {
+		isSaving.value = false;
+	}
 };
 
-/**
- * [Claude] US_05.04: a new team or calendar deletes every shift; a period that no longer covers
- * the old one deletes the shifts outside it; anything else keeps them.
- */
-const getChangedField = () => {
-	if (!props.schedule) return ScheduleChangedField.Other;
-	if (
-		props.schedule.team?.id !== draft.value.team?.id ||
-		props.schedule.calendar?.id !== draft.value.calendar?.id
-	) {
-		return ScheduleChangedField.Assignment;
-	}
-	if (
-		Number(draft.value.startDateAt) > Number(props.schedule.startDateAt) ||
-		Number(draft.value.endDateAt) < Number(props.schedule.endDateAt)
-	) {
-		return ScheduleChangedField.Period;
-	}
-	return ScheduleChangedField.Other;
-};
-
-// [Claude] Other needs no confirmation: the popup shows nothing for it, so save at once.
 const save = () => {
-	changesToConfirm.value = getChangedField();
-	if (changesToConfirm.value === ScheduleChangedField.Other) confirm();
+	if (changedField.value) {
+		isConfirmationShown.value = true;
+		return;
+	}
+	return runSave();
 };
 </script>
 

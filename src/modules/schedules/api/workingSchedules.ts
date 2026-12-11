@@ -11,8 +11,6 @@ import {
 import type { WfmWorkingSchedule } from '@webitel/api-services/gen/models';
 import { getWorkingScheduleService } from '@webitel/api-services/gen-wire';
 
-import { getWfmAxiosInstance } from '../../../app/api/getWfmAxiosInstance';
-
 /**
  * [Claude] WorkingScheduleService of webitel/protos#532 in the apiModule shape of ui-datalist.
  * Lives here, not in api-services, while the backend is a mock; move it there with the backend.
@@ -53,7 +51,11 @@ const ITEM_FIELDS = [
 	'etag',
 ];
 
-const getService = () => getWorkingScheduleService(getWfmAxiosInstance());
+// [Claude] URL and params of webitel/protos#532: an assumption until the WFM backend is built.
+// [Claude] The generated service calls it; the dev mock handlers answer on it.
+export const WorkingSchedulesUrl = '/wfm/lookups/working_schedules';
+
+const getService = () => getWorkingScheduleService();
 
 const itemResponseHandler = (response: {
 	item?: WfmWorkingSchedule;

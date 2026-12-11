@@ -18,7 +18,7 @@
           <wt-action-bar
             :include="[IconAction.ADD, IconAction.DELETE]"
             :disabled:delete="!selected.length"
-            @click:add="openPopup()"
+            @click:add="openCreatePopup"
             @click:delete="askDeleteSelected"
           >
             <template #search-bar>
@@ -48,11 +48,10 @@
         </delete-confirmation-popup>
 
         <schedule-popup
-          :loading="isSaving"
-          :schedule="editedSchedule"
+          :id="editedScheduleId"
+          :on-save="save"
           :shown="isPopupShown"
-          @close="isPopupShown = false"
-          @save="save"
+          @close="closePopup"
         />
 
         <div class="table-section__table-wrapper">
@@ -61,7 +60,7 @@
             :image="imageEmpty"
             :primary-action-text="primaryActionTextEmpty"
             :text="textEmpty"
-            @click:primary="openPopup()"
+            @click:primary="openCreatePopup"
           />
 
           <wt-loader v-show="isLoading" />
@@ -127,7 +126,7 @@
               <wt-icon-action
                 :disabled="item.state === WfmWorkingScheduleState.WorkingScheduleStateArchived"
                 action="edit"
-                @click="openPopup(item)"
+                @click="openEditPopup(item)"
               />
               <wt-icon-action
                 :disabled="item.state !== WfmWorkingScheduleState.WorkingScheduleStateDraft"
@@ -261,17 +260,21 @@ const path = computed(() => [
 /* [Claude] ---------------------------------------------- Create / Edit dialog */
 
 const isPopupShown = ref(false);
-const isSaving = ref(false);
-const editedSchedule = ref<WfmWorkingSchedule | null>(null);
+const editedScheduleId = ref<string | null>(null);
 
-// [Claude] Edit reads the schedule first: the update needs its latest etag.
-const openPopup = async (schedule?: WfmWorkingSchedule) => {
-	editedSchedule.value = schedule
-		? await WorkingSchedulesAPI.get({
-				itemId: schedule.id as string,
-			})
-		: null;
+const openCreatePopup = () => {
+	editedScheduleId.value = null;
 	isPopupShown.value = true;
+};
+
+const openEditPopup = (schedule: WfmWorkingSchedule) => {
+	editedScheduleId.value = schedule.id as string;
+	isPopupShown.value = true;
+};
+
+const closePopup = () => {
+	isPopupShown.value = false;
+	editedScheduleId.value = null;
 };
 
 const create = async (schedule: WfmWorkingSchedule) => {
@@ -290,36 +293,33 @@ const create = async (schedule: WfmWorkingSchedule) => {
  * [Claude] A draft saves its header, then the switch if it changed; an active schedule only the
  * switch. The contract makes them two calls, so it is not one atomic save as US_05.04 asks.
  */
-const update = async (schedule: WfmWorkingSchedule) => {
+const update = async (
+	draft: WfmWorkingSchedule,
+	schedule: WfmWorkingSchedule,
+) => {
 	const itemId = schedule.id as string;
 	const { etag } =
 		schedule.state === WfmWorkingScheduleState.WorkingScheduleStateDraft
 			? await WorkingSchedulesAPI.update({
 					itemId,
-					itemInstance: schedule,
+					itemInstance: draft,
 				})
 			: schedule;
-	if (
-		schedule.blockOutsideActivity !== editedSchedule.value?.blockOutsideActivity
-	) {
+	if (draft.blockOutsideActivity !== schedule.blockOutsideActivity) {
 		await WorkingSchedulesAPI.updateBlockOutsideActivity({
 			itemId,
-			blockOutsideActivity: !!schedule.blockOutsideActivity,
+			blockOutsideActivity: !!draft.blockOutsideActivity,
 			etag: etag as string,
 		});
 	}
-	isPopupShown.value = false;
+	closePopup();
 	return loadDataList();
 };
 
-const save = async (schedule: WfmWorkingSchedule) => {
-	isSaving.value = true;
-	try {
-		await (editedSchedule.value ? update(schedule) : create(schedule));
-	} finally {
-		isSaving.value = false;
-	}
-};
+const save = (
+	draft: WfmWorkingSchedule,
+	schedule: WfmWorkingSchedule | null,
+) => (schedule ? update(draft, schedule) : create(draft));
 
 const {
 	showEmpty,
