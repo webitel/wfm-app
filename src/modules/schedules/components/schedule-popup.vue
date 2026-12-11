@@ -1,0 +1,257 @@
+<template>
+  <wt-popup
+    :shown="shown"
+    class="schedule-popup"
+    :size="ComponentSize.MD"
+    @close="emit('close')"
+  >
+    <template #title>
+      {{ id ? t('schedules.editSchedule') : t('schedules.createSchedule') }}
+    </template>
+
+    <template #main>
+      <wt-loader v-if="isLoading" />
+      <section
+        v-else
+        class="schedule-popup__form"
+      >
+        <wt-input-text
+          v-model:model-value="draft.name"
+          :disabled="isActiveState"
+          :label="t('reusable.name')"
+          :regle-validation="r$.$fields.name"
+          required
+        />
+        <wt-single-select
+          v-model:model-value="draft.team"
+          :disabled="isActiveState"
+          :label="t('objects.team', 1)"
+          :regle-validation="r$.$fields.team"
+          :search-method="TeamsAPI.getLookup"
+          required
+        />
+        <wt-single-select
+          v-model:model-value="draft.calendar"
+          :disabled="isActiveState"
+          :label="t('objects.calendar', 1)"
+          :regle-validation="r$.$fields.calendar"
+          :search-method="CalendarsAPI.getLookup"
+          required
+        />
+
+        <div class="schedule-popup__row">
+          <!-- [Claude] A date of the contract is 00:00 UTC of the day, so the pickers work in UTC. -->
+          <wt-datepicker
+            v-model:model-value="draft.startDateAt"
+            :disabled="isActiveState"
+            :label="t('schedules.startDate')"
+            :regle-validation="r$.$fields.startDateAt"
+            timezone="UTC"
+            required
+          />
+          <wt-datepicker
+            v-model:model-value="draft.endDateAt"
+            :disabled="isActiveState"
+            :label="t('schedules.endDate')"
+            :regle-validation="r$.$fields.endDateAt"
+            timezone="UTC"
+            required
+          />
+          <wt-timepicker
+            :disabled="isActiveState"
+            :label="t('schedules.timelineFrom')"
+            :model-value="minToSec(Number(draft.startTimeAt ?? 0))"
+            format="hh:mm"
+            @update:model-value="draft.startTimeAt = String(secToMin($event))"
+          />
+          <wt-timepicker
+            :disabled="isActiveState"
+            :label="t('schedules.timelineTo')"
+            :model-value="minToSec(Number(draft.endTimeAt ?? 0))"
+            format="hh:mm"
+            @update:model-value="draft.endTimeAt = String(secToMin($event))"
+          />
+        </div>
+
+        <wt-multi-select
+          v-model:model-value="draft.extraSkills"
+          :disabled="isActiveState"
+          :label="t('schedules.specialTimeSkills')"
+          :search-method="SkillsAPI.getLookup"
+          chips-view
+        />
+
+        <wt-switcher
+          v-model:model-value="draft.blockOutsideActivity"
+          :label="t('schedules.blockOutsideActivity')"
+        />
+      </section>
+    </template>
+
+    <template #actions>
+      <wt-button
+        :disabled="isLoading || r$.$invalid"
+        :loading="isSaving"
+        @click="save"
+      >
+        {{ t('reusable.save') }}
+      </wt-button>
+      <wt-button
+        :color="ButtonColor.SECONDARY"
+        @click="emit('close')"
+      >
+        {{ t('reusable.cancel') }}
+      </wt-button>
+    </template>
+  </wt-popup>
+
+  <schedule-edit-confirmation-popup
+    :callback="runSave"
+    :changed-field="changedField"
+    :shown="isConfirmationShown"
+    @close="isConfirmationShown = false"
+  />
+</template>
+
+<script setup lang="ts">
+import { useRegleSchema } from '@regle/schemas';
+import { CalendarsAPI, SkillsAPI, TeamsAPI } from '@webitel/api-services/api';
+import {
+	type WfmWorkingSchedule,
+	WfmWorkingScheduleState,
+} from '@webitel/api-services/gen/models';
+import { minToSec, secToMin } from '@webitel/api-services/scripts';
+import { getDefaultsFromZodSchema } from '@webitel/api-services/utils';
+import { workingScheduleSchema } from '@webitel/api-services/validations';
+import { ButtonColor, ComponentSize } from '@webitel/ui-sdk/enums';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+import { WorkingSchedulesAPI } from '../api/workingSchedules';
+import { ScheduleChangedField } from '../enums/ScheduleChangedField';
+import ScheduleEditConfirmationPopup from './schedule-edit-confirmation-popup.vue';
+
+const props = defineProps<{
+	shown: boolean;
+	/** [Claude] The schedule to edit; none = create a new one. */
+	id?: string | null;
+	/** [Claude] Saves the draft; `schedule` is the edited one as read, null on create. */
+	onSave: (
+		draft: WfmWorkingSchedule,
+		schedule: WfmWorkingSchedule | null,
+	) => Promise<unknown>;
+}>();
+
+const emit = defineEmits<{
+	close: [];
+}>();
+
+const { t } = useI18n();
+
+const draft = ref<WfmWorkingSchedule>({});
+const schedule = ref<WfmWorkingSchedule | null>(null);
+const isLoading = ref(false);
+const isSaving = ref(false);
+
+const { r$ } = useRegleSchema(draft, workingScheduleSchema, {
+	autoDirty: true,
+});
+
+// [Claude] Edit reads the schedule first: the update needs its latest etag.
+const loadSchedule = async () => {
+	if (!props.id) return null;
+	isLoading.value = true;
+	try {
+		return await WorkingSchedulesAPI.get({
+			itemId: props.id,
+		});
+	} finally {
+		isLoading.value = false;
+	}
+};
+
+watch(
+	() => props.shown,
+	async (isShown) => {
+		if (!isShown) return;
+		schedule.value = await loadSchedule();
+		r$.$reset({
+			// [Claude] A new schedule takes the schema defaults; an edited one is copied, since
+			// [Claude] parsing it would drop the fields the schema does not list (id, etag, state).
+			toState: schedule.value
+				? {
+						...schedule.value,
+					}
+				: (getDefaultsFromZodSchema(
+						workingScheduleSchema,
+						{},
+					) as WfmWorkingSchedule),
+		});
+	},
+);
+
+// [Claude] In an active schedule only the outside-activity switch can change.
+const isActiveState = computed(
+	() =>
+		schedule.value?.state ===
+		WfmWorkingScheduleState.WorkingScheduleStateActive,
+);
+
+/* [Claude] ------------------------------------------------- Edit confirmation */
+
+// [Claude] US_05.04: a new team or calendar deletes every shift.
+const isAssignmentChanged = computed(
+	() =>
+		!!schedule.value &&
+		(schedule.value.team?.id !== draft.value.team?.id ||
+			schedule.value.calendar?.id !== draft.value.calendar?.id),
+);
+
+// [Claude] US_05.04: a period that no longer covers the old one deletes the shifts outside it.
+const isPeriodNarrowed = computed(
+	() =>
+		!!schedule.value &&
+		(Number(draft.value.startDateAt) > Number(schedule.value.startDateAt) ||
+			Number(draft.value.endDateAt) < Number(schedule.value.endDateAt)),
+);
+
+const changedField = computed(() => {
+	if (isAssignmentChanged.value) return ScheduleChangedField.Assignment;
+	if (isPeriodNarrowed.value) return ScheduleChangedField.Period;
+	return null;
+});
+
+const isConfirmationShown = ref(false);
+
+const runSave = async () => {
+	isSaving.value = true;
+	try {
+		await props.onSave(draft.value, schedule.value);
+	} finally {
+		isSaving.value = false;
+	}
+};
+
+const save = () => {
+	if (changedField.value) {
+		isConfirmationShown.value = true;
+		return;
+	}
+	return runSave();
+};
+</script>
+
+<style scoped>
+.schedule-popup__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+/* [Claude] Figma: Start date, End date, Timeline from, Timeline to in one row. */
+.schedule-popup__row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-sm);
+}
+</style>

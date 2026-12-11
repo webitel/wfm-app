@@ -1,5 +1,7 @@
 import { WfmSections } from '@webitel/ui-sdk/enums';
 
+import { ScheduleChangedField } from '../../../modules/schedules/enums/ScheduleChangedField';
+
 export default {
 	wfm: 'WFM',
 	startPage: {
@@ -42,6 +44,25 @@ export default {
 			sickLeavesPerYear: 'Días de enfermedad al año',
 			daysOffPerYear: 'Días libres al año',
 			pauseDuration: 'Duración de la pausa (min)',
+		},
+	},
+	schedules: {
+		startDate: 'Fecha de inicio',
+		endDate: 'Fecha de finalización',
+		timelineFrom: 'Escala de tiempo desde',
+		timelineTo: 'Escala de tiempo hasta',
+		specialTimeSkills: 'Habilidades de horario especial',
+		blockOutsideActivity: 'Bloquear la actividad del agente fuera del turno',
+		createSchedule: 'Crear nuevo horario',
+		editSchedule: 'Editar horario',
+		deleteConfirmationText:
+			'¿Está seguro de que desea eliminar {deletable} de {selected} registros seleccionados? Solo se pueden eliminar los horarios en estado Draft.',
+		editConfirmation: 'Confirmación de edición del horario',
+		editConfirmationText: {
+			[ScheduleChangedField.Period]:
+				'Los turnos fuera del nuevo período se eliminarán. ¿Desea continuar?',
+			[ScheduleChangedField.Assignment]:
+				'Se eliminarán todos los turnos del horario. ¿Desea continuar?',
 		},
 	},
 };
