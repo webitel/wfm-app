@@ -12,11 +12,13 @@ import {
 	paginateItems,
 	sortItems,
 } from '../utils';
+import { getForecastMock, getPlannedMock } from './forecastMock';
 import {
 	AGENTS_PER_NEW_TEAM,
 	getTeamAgents,
 	newEtag,
 	nextId,
+	TEAMS_WITHOUT_FORECAST,
 	workingSchedulesMock,
 } from './workingSchedulesMock';
 
@@ -111,6 +113,34 @@ export const workingSchedulesHandlers = [
 		return HttpResponse.json({
 			item: created,
 		});
+	}),
+
+	http.get(`${baseUrl}/:id/forecast`, ({ params, request }) => {
+		const schedule = findSchedule(params.id as string);
+		if (!schedule) return notFound(params.id as string);
+		if (TEAMS_WITHOUT_FORECAST.includes(schedule.team?.id ?? ''))
+			return HttpResponse.json({
+				items: [],
+			});
+		const query = new URL(request.url).searchParams;
+		return HttpResponse.json({
+			items: getForecastMock(
+				Number(query.get('date.from')),
+				Number(query.get('date.to')),
+			),
+		});
+	}),
+
+	http.get(`${baseUrl}/:id/planned`, ({ params, request }) => {
+		if (!findSchedule(params.id as string))
+			return notFound(params.id as string);
+		const query = new URL(request.url).searchParams;
+		return HttpResponse.json(
+			getPlannedMock(
+				Number(query.get('date.from')),
+				Number(query.get('date.to')),
+			),
+		);
 	}),
 
 	http.get(`${baseUrl}/:id`, ({ params }) => {

@@ -1,8 +1,6 @@
 import type { WfmWorkingSchedule } from '@webitel/api-services/gen/models';
-import {
-	type SchedulerView,
-	toSchedulerDate,
-} from '@webitel/ui-sdk/modules/Scheduler';
+import { SchedulerView } from '@webitel/ui-sdk/enums';
+import { toSchedulerDate } from '@webitel/ui-sdk/modules/Scheduler';
 import { computed, type Ref, ref } from 'vue';
 
 /**
@@ -16,7 +14,7 @@ import { computed, type Ref, ref } from 'vue';
 export const useTemporarySchedulerProps = (
 	schedule: Ref<WfmWorkingSchedule | null>,
 ) => {
-	const view = ref<SchedulerView>('week');
+	const view = ref<SchedulerView>(SchedulerView.Week);
 
 	// [Claude] Plain labels: the switch is a stand-in until Scheduler controls come with their i18n.
 	const viewTabs: {
@@ -25,15 +23,15 @@ export const useTemporarySchedulerProps = (
 	}[] = [
 		{
 			text: 'Day',
-			value: 'day',
+			value: SchedulerView.Day,
 		},
 		{
 			text: 'Week',
-			value: 'week',
+			value: SchedulerView.Week,
 		},
 		{
 			text: 'Month',
-			value: 'month',
+			value: SchedulerView.Month,
 		},
 	];
 

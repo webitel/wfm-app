@@ -12,9 +12,12 @@
 
     <template #main>
       <section class="opened-schedule">
-        <wt-scheduler
+        <scheduler
           v-if="schedulerProps.date"
+          v-model:forecast-collapsed="forecastCollapsed"
           v-bind="schedulerProps"
+          :forecast="forecast"
+          @change="period = $event"
         >
           <template #controls>
             <!-- [Claude] Temporary view switch until Scheduler controls (US_05.08) replace it. -->
@@ -24,7 +27,7 @@
               @change="changeView"
             />
           </template>
-        </wt-scheduler>
+        </scheduler>
       </section>
     </template>
   </wt-page-wrapper>
@@ -34,11 +37,12 @@
 import type { WfmWorkingSchedule } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
-import { WtScheduler } from '@webitel/ui-sdk/modules/Scheduler';
+import { Scheduler } from '@webitel/ui-sdk/modules/Scheduler';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { WorkingSchedulesAPI } from '../api/workingSchedules';
+import { useScheduleForecast } from '../composables/useScheduleForecast';
 import { useTemporarySchedulerProps } from '../composables/useTemporarySchedulerProps';
 
 const props = defineProps<{
@@ -64,6 +68,13 @@ watch(
 
 const { schedulerProps, viewTabs, currentViewTab, changeView } =
 	useTemporarySchedulerProps(schedule);
+
+const { forecast, period } = useScheduleForecast(
+	() => schedule.value?.id,
+	() => schedulerProps.value.view,
+);
+
+const forecastCollapsed = ref(false);
 
 const path = computed(() => [
 	{

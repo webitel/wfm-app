@@ -95,6 +95,11 @@ export const getTeamAgents = (
 
 export const AGENTS_PER_NEW_TEAM = 12;
 
+// [Claude] Teams with no forecast calculation: the server gives their schedules no forecast hours.
+export const TEAMS_WITHOUT_FORECAST = [
+	teams.retention.id,
+];
+
 let lastId = 0;
 export const nextId = () => String(++lastId);
 export const newEtag = () => Math.random().toString(36).slice(2, 10);

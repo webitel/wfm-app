@@ -10,6 +10,10 @@ import {
 } from '@webitel/api-services/api/transformers';
 import type { WfmWorkingSchedule } from '@webitel/api-services/gen/models';
 import { getWorkingScheduleService } from '@webitel/api-services/gen-wire';
+import type {
+	SchedulerDate,
+	SchedulerPeriod,
+} from '@webitel/ui-sdk/modules/Scheduler';
 
 /**
  * [Claude] WorkingScheduleService of webitel/protos#532 in the apiModule shape of ui-datalist.
@@ -191,7 +195,61 @@ const deleteItem = async ({ id }: { id: string }) => {
 	}
 };
 
+type PeriodParams = {
+	itemId: string;
+	/** [Claude] The first and the last day, both included. */
+	period: SchedulerPeriod;
+};
+
+// [Claude] A date of the WFM API is 00:00 UTC of the day, epoch milliseconds: UTC on purpose, the local zone would shift the day.
+const fromSchedulerDate = (date: SchedulerDate): number =>
+	Date.parse(`${date}T00:00:00Z`);
+
+const toPeriodParams = ({ period }: PeriodParams) => ({
+	'date.from': String(fromSchedulerDate(period.from)),
+	'date.to': String(fromSchedulerDate(period.to)),
+});
+
+/** [Claude] Agents each hour of the period needs (Forecast row, grey bars). */
+const getForecast = async (params: PeriodParams) => {
+	try {
+		const response =
+			await getService().workingScheduleServiceReadWorkingScheduleForecast(
+				params.itemId,
+				toPeriodParams(params),
+			);
+		const { items = [] } = applyTransform(response.data, [
+			snakeToCamel(),
+		]);
+		return items;
+	} catch (err) {
+		return throwNotified(err);
+	}
+};
+
+/** [Claude] Agents on a shift per 15 minutes and per day of the period (Forecast row, coloured bars). */
+const getPlanned = async (params: PeriodParams) => {
+	try {
+		const response =
+			await getService().workingScheduleServiceReadWorkingSchedulePlanned(
+				params.itemId,
+				toPeriodParams(params),
+			);
+		const { slots = [], days = [] } = applyTransform(response.data, [
+			snakeToCamel(),
+		]);
+		return {
+			slots,
+			days,
+		};
+	} catch (err) {
+		return throwNotified(err);
+	}
+};
+
 export const WorkingSchedulesAPI = {
+	getForecast,
+	getPlanned,
 	getList,
 	get,
 	add,
