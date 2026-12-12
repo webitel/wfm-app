@@ -4,6 +4,7 @@ import type {
 } from '@webitel/api-services/gen-wire/models';
 import { WfmWorkingScheduleState } from '@webitel/api-services/gen-wire/models';
 import { HttpResponse, http } from 'msw';
+import { AgentsWorkingScheduleUrl } from '../../../src/modules/schedules/api/agentsWorkingSchedule';
 import { WorkingSchedulesUrl } from '../../../src/modules/schedules/api/workingSchedules';
 import {
 	errorResponse,
@@ -22,6 +23,7 @@ import {
 
 // [Claude] URL, params and response of webitel/protos#532: an assumption until the WFM backend is built.
 const baseUrl = `${import.meta.env.VITE_API_URL}${WorkingSchedulesUrl}`;
+const agentsUrl = `${import.meta.env.VITE_API_URL}${AgentsWorkingScheduleUrl}`;
 
 const { Draft, Active, Archived } = {
 	Draft: WfmWorkingScheduleState.WorkingScheduleStateDraft,
@@ -201,6 +203,26 @@ export const workingSchedulesHandlers = [
 		schedules = schedules.filter((item) => item.id !== id);
 		return HttpResponse.json({
 			id,
+		});
+	}),
+
+	// [Claude] SearchAgentsWorkingSchedule: the schedule's agents by name; shifts are not mocked yet.
+	http.get(`${agentsUrl}/:id`, ({ params, request }) => {
+		const schedule = findSchedule(params.id as string);
+		if (!schedule) return notFound(params.id as string);
+		const query = new URL(request.url).searchParams;
+		const found = sortItems(schedule.agents ?? [], 'name').map((agent) => ({
+			agent,
+			schedule: [],
+		}));
+		const { items, next } = paginateItems(found, {
+			page: Number(query.get('page') ?? 1),
+			size: Number(query.get('size') ?? 10),
+		});
+		return HttpResponse.json({
+			items,
+			next,
+			total: String(found.length),
 		});
 	}),
 ];
