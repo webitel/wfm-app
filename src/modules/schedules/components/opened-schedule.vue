@@ -19,6 +19,7 @@
           v-if="date"
           v-model:date="date"
           :agents="agentsDataList"
+          :schedule="scheduleItemInstance"
         />
       </section>
     </template>
