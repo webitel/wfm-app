@@ -49,9 +49,9 @@
 
         <schedule-popup
           :id="editedScheduleId"
-          :on-save="save"
           :shown="isPopupShown"
           @close="closePopup"
+          @saved="onSaved"
         />
 
         <div class="table-section__table-wrapper">
@@ -169,9 +169,7 @@ import { useTableEmpty } from '@webitel/ui-sdk/src/modules/TableComponentModule/
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
 
-import { WorkingSchedulesAPI } from '../api/workingSchedules';
 import { ScheduleStateColorMap } from '../enums/ScheduleStateColorMap';
 import { useSchedulesDatalistStore } from '../stores/datalist/schedulesDatalistStore';
 import SchedulePopup from './schedule-popup.vue';
@@ -180,7 +178,6 @@ import SchedulesColumnFilter from './schedules-column-filter.vue';
 // [Claude] No access checks: ui-sdk has no WtObject for working schedules yet.
 
 const { t } = useI18n();
-const router = useRouter();
 const { close } = useClose('the-start-page');
 
 const schedulesDatalistStore = useSchedulesDatalistStore();
@@ -277,49 +274,10 @@ const closePopup = () => {
 	editedScheduleId.value = null;
 };
 
-const create = async (schedule: WfmWorkingSchedule) => {
-	const { id } = await WorkingSchedulesAPI.add({
-		itemInstance: schedule,
-	});
-	return router.push({
-		name: `${WfmSections.Schedules}-card`,
-		params: {
-			id,
-		},
-	});
-};
-
-/**
- * [Claude] A draft saves its header, then the switch if it changed; an active schedule only the
- * switch. The contract makes them two calls, so it is not one atomic save as US_05.04 asks.
- */
-const update = async (
-	draft: WfmWorkingSchedule,
-	schedule: WfmWorkingSchedule,
-) => {
-	const itemId = schedule.id as string;
-	const { etag } =
-		schedule.state === WfmWorkingScheduleState.WorkingScheduleStateDraft
-			? await WorkingSchedulesAPI.update({
-					itemId,
-					itemInstance: draft,
-				})
-			: schedule;
-	if (draft.blockOutsideActivity !== schedule.blockOutsideActivity) {
-		await WorkingSchedulesAPI.updateBlockOutsideActivity({
-			itemId,
-			blockOutsideActivity: !!draft.blockOutsideActivity,
-			etag: etag as string,
-		});
-	}
+const onSaved = () => {
 	closePopup();
 	return loadDataList();
 };
-
-const save = (
-	draft: WfmWorkingSchedule,
-	schedule: WfmWorkingSchedule | null,
-) => (schedule ? update(draft, schedule) : create(draft));
 
 const {
 	showEmpty,
