@@ -1,6 +1,5 @@
+import { WorkingSchedulesAPI } from '@webitel/api-services/api';
 import { createTableStore } from '@webitel/ui-datalist';
-
-import { WorkingSchedulesAPI } from '../../api/workingSchedules';
 import { SchedulesNamespace } from '../../namespace';
 import { headers } from './_internals/headers';
 

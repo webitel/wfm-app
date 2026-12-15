@@ -115,7 +115,12 @@
 
 <script setup lang="ts">
 import { useRegleSchema } from '@regle/schemas';
-import { CalendarsAPI, SkillsAPI, TeamsAPI } from '@webitel/api-services/api';
+import {
+	CalendarsAPI,
+	SkillsAPI,
+	TeamsAPI,
+	WorkingSchedulesAPI,
+} from '@webitel/api-services/api';
 import {
 	type WfmWorkingSchedule,
 	WfmWorkingScheduleState,
@@ -127,8 +132,6 @@ import { ButtonColor, ComponentSize, WfmSections } from '@webitel/ui-sdk/enums';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-
-import { WorkingSchedulesAPI } from '../api/workingSchedules';
 import { ScheduleChangedField } from '../enums/ScheduleChangedField';
 import ScheduleEditConfirmationPopup from './schedule-edit-confirmation-popup.vue';
 

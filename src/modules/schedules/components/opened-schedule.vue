@@ -13,13 +13,12 @@
 </template>
 
 <script setup lang="ts">
+import { WorkingSchedulesAPI } from '@webitel/api-services/api';
 import type { WfmWorkingSchedule } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-
-import { WorkingSchedulesAPI } from '../api/workingSchedules';
 
 const props = defineProps<{
 	id: string;
