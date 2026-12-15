@@ -18,7 +18,7 @@
         <wt-scheduler
           v-if="date"
           v-model:date="date"
-          :agents="agents"
+          :agents="agentsDataList"
         />
       </section>
     </template>
@@ -45,12 +45,13 @@ const { t } = useI18n();
 const { close } = useClose(WfmSections.Schedules);
 
 const scheduleCardStore = useScheduleCardStore();
-const { originalItemInstance: schedule } = storeToRefs(scheduleCardStore);
+const { originalItemInstance: scheduleItemInstance } =
+	storeToRefs(scheduleCardStore);
 const { initialize: initializeSchedule, $reset: resetSchedule } =
 	scheduleCardStore;
 
 const scheduleAgentsStore = useScheduleAgentsStore();
-const { dataList: agents } = storeToRefs(scheduleAgentsStore);
+const { dataList: agentsDataList } = storeToRefs(scheduleAgentsStore);
 const { initialize: initializeAgents, $reset: resetAgents } =
 	scheduleAgentsStore;
 
@@ -61,7 +62,7 @@ const initialize = async () => {
 	await initializeSchedule({
 		itemId: props.id,
 	});
-	const { startDateAt } = schedule.value;
+	const { startDateAt } = scheduleItemInstance.value;
 	// [Claude] A contract date is 00:00 UTC of the day in epoch ms, so its UTC day is the day itself.
 	if (startDateAt) {
 		date.value = formatInTimeZone(Number(startDateAt), 'UTC', 'yyyy-MM-dd');
@@ -88,7 +89,7 @@ const path = computed(() => [
 		route: '/schedules',
 	},
 	{
-		name: schedule.value?.name ?? '',
+		name: scheduleItemInstance.value?.name ?? '',
 	},
 ]);
 </script>
