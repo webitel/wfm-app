@@ -1,5 +1,7 @@
 import { WfmSections } from '@webitel/ui-sdk/enums';
 
+import { ScheduleChangedField } from '../../../modules/schedules/enums/ScheduleChangedField';
+
 export default {
 	wfm: 'WFM',
 	startPage: {
@@ -42,6 +44,25 @@ export default {
 			sickLeavesPerYear: 'Кількість днів лікарняного на рік',
 			daysOffPerYear: 'Кількість вихідних днів на рік',
 			pauseDuration: 'Тривалість перерви (хв)',
+		},
+	},
+	schedules: {
+		startDate: 'Дата початку',
+		endDate: 'Дата кінця',
+		timelineFrom: 'Шкала з',
+		timelineTo: 'Шкала до',
+		specialTimeSkills: 'Навички для Special time',
+		blockOutsideActivity: 'Блокувати активність оператора поза зміною',
+		createSchedule: 'Створити графік',
+		editSchedule: 'Редагувати графік',
+		deleteConfirmationText:
+			'Ви впевнені, що хочете видалити {deletable} із {selected} обраних записів? Видалити можна лише графіки в статусі Draft.',
+		editConfirmation: 'Підтвердження змін графіка',
+		editConfirmationText: {
+			[ScheduleChangedField.Period]:
+				'Зміни поза новим періодом буде видалено. Продовжити?',
+			[ScheduleChangedField.Assignment]:
+				'Усі зміни графіка буде видалено. Продовжити?',
 		},
 	},
 };

@@ -1,5 +1,7 @@
 import { WfmSections } from '@webitel/ui-sdk/enums';
 
+import { ScheduleChangedField } from '../../../modules/schedules/enums/ScheduleChangedField';
+
 export default {
 	wfm: 'WFM',
 	startPage: {
@@ -42,6 +44,25 @@ export default {
 			sickLeavesPerYear: 'Số ngày nghỉ ốm trong năm',
 			daysOffPerYear: 'Số ngày nghỉ trong năm',
 			pauseDuration: 'Thời gian tạm dừng (phút)',
+		},
+	},
+	schedules: {
+		startDate: 'Ngày bắt đầu',
+		endDate: 'Ngày kết thúc',
+		timelineFrom: 'Thang thời gian từ',
+		timelineTo: 'Thang thời gian đến',
+		specialTimeSkills: 'Kỹ năng thời gian đặc biệt',
+		blockOutsideActivity: 'Chặn hoạt động của nhân viên ngoài ca',
+		createSchedule: 'Tạo lịch mới',
+		editSchedule: 'Chỉnh sửa lịch',
+		deleteConfirmationText:
+			'Bạn có chắc chắn muốn xóa {deletable} trong số {selected} bản ghi đã chọn không? Chỉ có thể xóa lịch ở trạng thái Draft.',
+		editConfirmation: 'Xác nhận chỉnh sửa lịch',
+		editConfirmationText: {
+			[ScheduleChangedField.Period]:
+				'Các ca ngoài khoảng thời gian mới sẽ bị xóa. Bạn có muốn tiếp tục?',
+			[ScheduleChangedField.Assignment]:
+				'Tất cả ca của lịch sẽ bị xóa. Bạn có muốn tiếp tục?',
 		},
 	},
 };
