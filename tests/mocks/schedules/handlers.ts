@@ -5,7 +5,6 @@ import type {
 import { WfmWorkingScheduleState } from '@webitel/api-services/gen-wire/models';
 import { HttpResponse, http } from 'msw';
 import { AgentsWorkingScheduleUrl } from '../../../src/modules/schedules/api/agentsWorkingSchedule';
-import { WorkingSchedulesUrl } from '../../../src/modules/schedules/api/workingSchedules';
 import {
 	errorResponse,
 	isOneOf,
@@ -21,8 +20,9 @@ import {
 	workingSchedulesMock,
 } from './workingSchedulesMock';
 
-// [Claude] URL, params and response of webitel/protos#532: an assumption until the WFM backend is built.
-const baseUrl = `${import.meta.env.VITE_API_URL}${WorkingSchedulesUrl}`;
+// [Claude] URL, params and response of webitel/protos#532 (WorkingSchedulesAPI of api-services calls it):
+// [Claude] an assumption until the WFM backend is built.
+const baseUrl = `${import.meta.env.VITE_API_URL}/wfm/lookups/working_schedules`;
 const agentsUrl = `${import.meta.env.VITE_API_URL}${AgentsWorkingScheduleUrl}`;
 
 const { Draft, Active, Archived } = {

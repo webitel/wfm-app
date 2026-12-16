@@ -47,12 +47,7 @@
           </template>
         </delete-confirmation-popup>
 
-        <schedule-popup
-          :id="editedScheduleId"
-          :on-save="save"
-          :shown="isPopupShown"
-          @close="closePopup"
-        />
+        <schedule-popup @saved="loadDataList" />
 
         <div class="table-section__table-wrapper">
           <wt-empty
@@ -171,7 +166,6 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import { WorkingSchedulesAPI } from '../api/workingSchedules';
 import { ScheduleStateColorMap } from '../enums/ScheduleStateColorMap';
 import { useSchedulesDatalistStore } from '../stores/datalist/schedulesDatalistStore';
 import SchedulePopup from './schedule-popup.vue';
@@ -259,67 +253,21 @@ const path = computed(() => [
 
 /* [Claude] ---------------------------------------------- Create / Edit dialog */
 
-const isPopupShown = ref(false);
-const editedScheduleId = ref<string | null>(null);
-
-const openCreatePopup = () => {
-	editedScheduleId.value = null;
-	isPopupShown.value = true;
-};
-
-const openEditPopup = (schedule: WfmWorkingSchedule) => {
-	editedScheduleId.value = schedule.id as string;
-	isPopupShown.value = true;
-};
-
-const closePopup = () => {
-	isPopupShown.value = false;
-	editedScheduleId.value = null;
-};
-
-const create = async (schedule: WfmWorkingSchedule) => {
-	const { id } = await WorkingSchedulesAPI.add({
-		itemInstance: schedule,
+const openCreatePopup = () =>
+	router.push({
+		name: `${WfmSections.Schedules}-new`,
+		params: {
+			id: 'new',
+		},
 	});
-	return router.push({
-		name: `${WfmSections.Schedules}-card`,
+
+const openEditPopup = ({ id }: WfmWorkingSchedule) =>
+	router.push({
+		name: `${WfmSections.Schedules}-edit`,
 		params: {
 			id,
 		},
 	});
-};
-
-/**
- * [Claude] A draft saves its header, then the switch if it changed; an active schedule only the
- * switch. The contract makes them two calls, so it is not one atomic save as US_05.04 asks.
- */
-const update = async (
-	draft: WfmWorkingSchedule,
-	schedule: WfmWorkingSchedule,
-) => {
-	const itemId = schedule.id as string;
-	const { etag } =
-		schedule.state === WfmWorkingScheduleState.WorkingScheduleStateDraft
-			? await WorkingSchedulesAPI.update({
-					itemId,
-					itemInstance: draft,
-				})
-			: schedule;
-	if (draft.blockOutsideActivity !== schedule.blockOutsideActivity) {
-		await WorkingSchedulesAPI.updateBlockOutsideActivity({
-			itemId,
-			blockOutsideActivity: !!draft.blockOutsideActivity,
-			etag: etag as string,
-		});
-	}
-	closePopup();
-	return loadDataList();
-};
-
-const save = (
-	draft: WfmWorkingSchedule,
-	schedule: WfmWorkingSchedule | null,
-) => (schedule ? update(draft, schedule) : create(draft));
 
 const {
 	showEmpty,
