@@ -7,8 +7,21 @@ const OpenedSchedule = () => import('../components/opened-schedule.vue');
 const schedulesRoutes: RouteRecordRaw[] = [
 	{
 		path: 'schedules',
-		name: WfmSections.Schedules,
 		component: TheSchedules,
+		children: [
+			{
+				path: '',
+				name: WfmSections.Schedules,
+			},
+			{
+				path: ':id(new)',
+				name: `${WfmSections.Schedules}-new`,
+			},
+			{
+				path: ':id/edit',
+				name: `${WfmSections.Schedules}-edit`,
+			},
+		],
 	},
 	{
 		path: 'schedules/:id',

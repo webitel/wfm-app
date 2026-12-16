@@ -47,12 +47,7 @@
           </template>
         </delete-confirmation-popup>
 
-        <schedule-popup
-          :id="editedScheduleId"
-          :shown="isPopupShown"
-          @close="closePopup"
-          @saved="onSaved"
-        />
+        <schedule-popup @saved="loadDataList" />
 
         <div class="table-section__table-wrapper">
           <wt-empty
@@ -169,6 +164,7 @@ import { useTableEmpty } from '@webitel/ui-sdk/src/modules/TableComponentModule/
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 
 import { ScheduleStateColorMap } from '../enums/ScheduleStateColorMap';
 import { useSchedulesDatalistStore } from '../stores/datalist/schedulesDatalistStore';
@@ -178,6 +174,7 @@ import SchedulesColumnFilter from './schedules-column-filter.vue';
 // [Claude] No access checks: ui-sdk has no WtObject for working schedules yet.
 
 const { t } = useI18n();
+const router = useRouter();
 const { close } = useClose('the-start-page');
 
 const schedulesDatalistStore = useSchedulesDatalistStore();
@@ -256,28 +253,21 @@ const path = computed(() => [
 
 /* [Claude] ---------------------------------------------- Create / Edit dialog */
 
-const isPopupShown = ref(false);
-const editedScheduleId = ref<string | null>(null);
+const openCreatePopup = () =>
+	router.push({
+		name: `${WfmSections.Schedules}-new`,
+		params: {
+			id: 'new',
+		},
+	});
 
-const openCreatePopup = () => {
-	editedScheduleId.value = null;
-	isPopupShown.value = true;
-};
-
-const openEditPopup = (schedule: WfmWorkingSchedule) => {
-	editedScheduleId.value = schedule.id as string;
-	isPopupShown.value = true;
-};
-
-const closePopup = () => {
-	isPopupShown.value = false;
-	editedScheduleId.value = null;
-};
-
-const onSaved = () => {
-	closePopup();
-	return loadDataList();
-};
+const openEditPopup = ({ id }: WfmWorkingSchedule) =>
+	router.push({
+		name: `${WfmSections.Schedules}-edit`,
+		params: {
+			id,
+		},
+	});
 
 const {
 	showEmpty,

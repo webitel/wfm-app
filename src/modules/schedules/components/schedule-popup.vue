@@ -1,12 +1,12 @@
 <template>
   <wt-popup
-    :shown="shown"
+    :shown="!!scheduleId"
     class="schedule-popup"
     :size="ComponentSize.MD"
-    @close="emit('close')"
+    @close="close"
   >
     <template #title>
-      {{ id ? t('schedules.editSchedule') : t('schedules.createSchedule') }}
+      {{ isNew ? t('schedules.createSchedule') : t('schedules.editSchedule') }}
     </template>
 
     <template #main>
@@ -98,7 +98,7 @@
       </wt-button>
       <wt-button
         :color="ButtonColor.SECONDARY"
-        @click="emit('close')"
+        @click="close"
       >
         {{ t('reusable.cancel') }}
       </wt-button>
@@ -128,26 +128,26 @@ import {
 import { minToSec, secToMin } from '@webitel/api-services/scripts';
 import { getDefaultsFromZodSchema } from '@webitel/api-services/utils';
 import { workingScheduleSchema } from '@webitel/api-services/validations';
+import { useClose } from '@webitel/ui-sdk/composables';
 import { ButtonColor, ComponentSize, WfmSections } from '@webitel/ui-sdk/enums';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ScheduleChangedField } from '../enums/ScheduleChangedField';
 import ScheduleEditConfirmationPopup from './schedule-edit-confirmation-popup.vue';
 
-const props = defineProps<{
-	shown: boolean;
-	/** [Claude] The schedule to edit; none = create a new one. */
-	id?: string | null;
-}>();
-
 const emit = defineEmits<{
-	close: [];
 	saved: [];
 }>();
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
+
+const scheduleId = computed(() => route.params.id as string | undefined);
+const isNew = computed(() => scheduleId.value === 'new');
+
+const { close } = useClose(WfmSections.Schedules);
 
 const draft = ref<WfmWorkingSchedule>({});
 const schedule = ref<WfmWorkingSchedule | null>(null);
@@ -160,11 +160,11 @@ const { r$ } = useRegleSchema(draft, workingScheduleSchema, {
 
 // [Claude] Edit reads the schedule first: the update needs its latest etag.
 const loadSchedule = async () => {
-	if (!props.id) return null;
+	if (isNew.value) return null;
 	isLoading.value = true;
 	try {
 		return await WorkingSchedulesAPI.get({
-			itemId: props.id,
+			itemId: scheduleId.value as string,
 		});
 	} finally {
 		isLoading.value = false;
@@ -172,9 +172,9 @@ const loadSchedule = async () => {
 };
 
 watch(
-	() => props.shown,
-	async (isShown) => {
-		if (!isShown) return;
+	scheduleId,
+	async (id) => {
+		if (!id) return;
 		schedule.value = await loadSchedule();
 		r$.$reset({
 			// [Claude] A new schedule takes the schema defaults; an edited one is copied, since
@@ -188,6 +188,9 @@ watch(
 						{},
 					) as WfmWorkingSchedule),
 		});
+	},
+	{
+		immediate: true,
 	},
 );
 
@@ -263,6 +266,7 @@ const update = async ({
 			etag: latestEtag as string,
 		});
 	}
+	await close();
 	emit('saved');
 };
 
