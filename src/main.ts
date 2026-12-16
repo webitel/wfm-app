@@ -24,6 +24,19 @@ const fetchConfig = async () => {
 	return response.json();
 };
 
+// [Claude] Dev only: msw answers the WFM services whose backend is not built yet (tests/mocks).
+const enableMocking = async () => {
+	if (import.meta.env.DEV) {
+		const { worker } = await import('../tests/mocks/browser');
+		await worker.start({
+			onUnhandledRequest: 'bypass',
+			serviceWorker: {
+				url: `${import.meta.env.BASE_URL}/mockServiceWorker.js`,
+			},
+		});
+	}
+};
+
 // [Claude] after a release an open tab can request an old lazy chunk that is gone - reload instead of a white page
 reloadOnStaleChunk();
 
@@ -67,6 +80,7 @@ const initApp = async () => {
 (async () => {
 	let config: Record<string, unknown> | undefined;
 	try {
+		await enableMocking();
 		setTokenFromUrl();
 		config = await fetchConfig();
 	} catch (err) {

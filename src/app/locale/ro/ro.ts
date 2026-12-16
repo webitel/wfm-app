@@ -1,5 +1,7 @@
 import { WfmSections } from '@webitel/ui-sdk/enums';
 
+import { ScheduleChangedField } from '../../../modules/schedules/enums/ScheduleChangedField';
+
 export default {
 	wfm: 'WFM',
 	startPage: {
@@ -42,6 +44,25 @@ export default {
 			sickLeavesPerYear: 'Zile de concediu medical pe an',
 			daysOffPerYear: 'Zile libere pe an',
 			pauseDuration: 'Durata pauzei (min)',
+		},
+	},
+	schedules: {
+		startDate: 'Data de început',
+		endDate: 'Data de sfârșit',
+		timelineFrom: 'Axa timpului de la',
+		timelineTo: 'Axa timpului până la',
+		specialTimeSkills: 'Abilități pentru timp special',
+		blockOutsideActivity: 'Blochează activitatea agentului în afara turei',
+		createSchedule: 'Creează program nou',
+		editSchedule: 'Editează programul',
+		deleteConfirmationText:
+			'Sigur doriți să ștergeți {deletable} din {selected} înregistrări selectate? Pot fi șterse doar programele în starea Draft.',
+		editConfirmation: 'Confirmarea editării programului',
+		editConfirmationText: {
+			[ScheduleChangedField.Period]:
+				'Turele din afara noii perioade vor fi șterse. Doriți să continuați?',
+			[ScheduleChangedField.Assignment]:
+				'Toate turele programului vor fi șterse. Doriți să continuați?',
 		},
 	},
 };
