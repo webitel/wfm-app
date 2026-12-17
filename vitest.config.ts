@@ -1,3 +1,4 @@
+// temporary: verifies the coverage report from reusable-workflows@v2 (do not merge)
 import { fileURLToPath } from 'node:url';
 import type { ConfigEnv, UserConfig } from 'vite';
 import { mergeConfig, defineConfig, configDefaults } from 'vitest/config';
