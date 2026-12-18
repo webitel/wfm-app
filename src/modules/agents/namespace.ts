@@ -1,3 +1,3 @@
-import { WfmSections } from '@webitel/ui-sdk/enums';
+import { WfmSections, WtApplication } from '@webitel/ui-sdk/enums';
 
-export const AgentsNamespace = WfmSections.Agents;
+export const AgentsNamespace = `${WtApplication.Wfm}/${WfmSections.Agents}`;
