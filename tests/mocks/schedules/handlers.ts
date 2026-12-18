@@ -12,6 +12,7 @@ import {
 	paginateItems,
 	sortItems,
 } from '../utils';
+import { getAgentShifts } from './agentShiftsMock';
 import {
 	AGENTS_PER_NEW_TEAM,
 	getTeamAgents,
@@ -206,15 +207,17 @@ export const workingSchedulesHandlers = [
 		});
 	}),
 
-	// [Claude] SearchAgentsWorkingSchedule: the schedule's agents by name; shifts are not mocked yet.
+	// [Claude] SearchAgentsWorkingSchedule: the schedule's agents by name with their shifts (agentShiftsMock).
 	http.get(`${agentsUrl}/:id`, ({ params, request }) => {
 		const schedule = findSchedule(params.id as string);
 		if (!schedule) return notFound(params.id as string);
 		const query = new URL(request.url).searchParams;
-		const found = sortItems(schedule.agents ?? [], 'name').map((agent) => ({
-			agent,
-			schedule: [],
-		}));
+		const found = sortItems(schedule.agents ?? [], 'name').map(
+			(agent, index) => ({
+				agent,
+				schedule: getAgentShifts(schedule, index),
+			}),
+		);
 		const { items, next } = paginateItems(found, {
 			page: Number(query.get('page') ?? 1),
 			size: Number(query.get('size') ?? 10),
