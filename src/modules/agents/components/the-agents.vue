@@ -17,7 +17,7 @@
         <wt-scheduler
           v-model:date="date"
           v-model:view="view"
-          :agents="dataList"
+          :agents="agents"
           :views="[SchedulerView.Week, SchedulerView.Month]"
         />
       </section>
@@ -26,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import type { WfmAgentAbsences } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import {
@@ -40,6 +41,7 @@ import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
 
 const { t } = useI18n();
@@ -48,6 +50,11 @@ const { close } = useClose(WfmSections.Agents);
 const agentAbsencesStore = useAgentAbsencesStore();
 const { dataList } = storeToRefs(agentAbsencesStore);
 const { initialize, addFilter, $reset } = agentAbsencesStore;
+
+/** [Claude] The store's agents with absences as the days of `wt-scheduler`. */
+const agents = computed(() =>
+	(dataList.value as WfmAgentAbsences[]).map(toAgentSchedule),
+);
 
 const view = ref<SchedulerView>(SchedulerView.Week);
 
