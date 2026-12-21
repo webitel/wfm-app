@@ -18,8 +18,13 @@
         <wt-scheduler
           v-if="date"
           v-model:date="date"
+          v-model:selected="selectedAgents"
           :agents="agentsDataList"
+          :total="agentsTotal"
+          :next="agentsNext"
           :schedule="scheduleItemInstance"
+          @next="appendAgents"
+          @change="changePeriod"
         />
       </section>
     </template>
@@ -27,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import type { WfmDateRange } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import {
@@ -34,7 +40,7 @@ import {
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { storeToRefs } from 'pinia';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useScheduleAgentsStore } from '../stores/agents/scheduleAgentsStore';
@@ -54,12 +60,40 @@ const { initialize: initializeSchedule, $reset: resetSchedule } =
 	scheduleCardStore;
 
 const scheduleAgentsStore = useScheduleAgentsStore();
-const { dataList: agentsDataList } = storeToRefs(scheduleAgentsStore);
-const { initialize: initializeAgents, $reset: resetAgents } =
-	scheduleAgentsStore;
+const {
+	dataList: agentsDataList,
+	total: agentsTotal,
+	next: agentsNext,
+	isStoreSetUp: isAgentsStoreSetUp,
+} = storeToRefs(scheduleAgentsStore);
+const {
+	initialize: initializeAgents,
+	appendToDataList: appendAgents,
+	addFilter: addAgentsFilter,
+	$reset: resetAgents,
+} = scheduleAgentsStore;
+
+/** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
+const selectedAgents = ref<string[]>([]);
 
 /** [Claude] Any day of the shown week, `YYYY-MM-DD`: the schedule's first day once it loads. */
 const date = ref('');
+
+/**
+ * [Claude] The scheduler's shown days, also on its first render: the agents' `date` filter (`date.from`, `date.to`).
+ * The first one loads the agents, so the search never goes without a period; later ones reload them from page 1.
+ */
+const changePeriod = (value: WfmDateRange) => {
+	addAgentsFilter({
+		name: 'date',
+		value,
+	});
+	if (!isAgentsStoreSetUp.value) {
+		initializeAgents({
+			parentId: props.id,
+		});
+	}
+};
 
 const initialize = async () => {
 	await initializeSchedule({
@@ -69,9 +103,6 @@ const initialize = async () => {
 	if (startDateAt) {
 		date.value = fromUtcDayTimestamp(startDateAt);
 	}
-	await initializeAgents({
-		parentId: props.id,
-	});
 };
 
 initialize();
