@@ -29,8 +29,7 @@
 <script setup lang="ts">
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
-import { WtScheduler } from '@webitel/ui-sdk/modules/Scheduler';
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatUtcDay, WtScheduler } from '@webitel/ui-sdk/modules/Scheduler';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -64,9 +63,8 @@ const initialize = async () => {
 		itemId: props.id,
 	});
 	const { startDateAt } = scheduleItemInstance.value;
-	// [Claude] A contract date is 00:00 UTC of the day in epoch ms, so its UTC day is the day itself.
 	if (startDateAt) {
-		date.value = formatInTimeZone(Number(startDateAt), 'UTC', 'yyyy-MM-dd');
+		date.value = formatUtcDay(startDateAt);
 	}
 	await initializeAgents({
 		parentId: props.id,
