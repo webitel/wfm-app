@@ -12,7 +12,11 @@ import {
 	paginateItems,
 	sortItems,
 } from '../utils';
-import { getAgentShifts } from './agentShiftsMock';
+import {
+	getAgentShifts,
+	getScheduleHolidays,
+	scheduleCalendarMock,
+} from './agentShiftsMock';
 import {
 	AGENTS_PER_NEW_TEAM,
 	getTeamAgents,
@@ -232,6 +236,10 @@ export const workingSchedulesHandlers = [
 			items,
 			next,
 			total: String(found.length),
+			calendar: scheduleCalendarMock,
+			holidays: getScheduleHolidays(schedule).filter(
+				({ date }) => Number(date) >= from && Number(date) <= to,
+			),
 		});
 	}),
 ];

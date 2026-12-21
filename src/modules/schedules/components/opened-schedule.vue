@@ -23,6 +23,8 @@
           :total="agentsAggs?.total"
           :next="agentsNext"
           :schedule="scheduleItemInstance"
+          :calendar="agentsAggs?.calendar"
+          :holidays="agentsAggs?.holidays"
           @next="appendAgents"
           @change="changePeriod"
         />
@@ -32,7 +34,11 @@
 </template>
 
 <script setup lang="ts">
-import type { WfmDateRange } from '@webitel/api-services/gen/models';
+import type {
+	WfmDateRange,
+	WfmHoliday,
+	WfmScheduleCalendar,
+} from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import {
@@ -73,12 +79,14 @@ const {
 	$reset: resetAgents,
 } = scheduleAgentsStore;
 
-/** [Claude] Agents that match the filters, on all pages: the search answers it beside the agents (`AgentsWorkingScheduleAPI.getList`). */
+/** [Claude] What the search answers beside the agents (`AgentsWorkingScheduleAPI.getList`): how many match on all pages, the schedule's calendar and the holidays of the period. */
 const agentsAggs = computed(
 	() =>
 		aggs.value as
 			| {
 					total?: string;
+					calendar?: WfmScheduleCalendar;
+					holidays?: WfmHoliday[];
 			  }
 			| undefined,
 );
