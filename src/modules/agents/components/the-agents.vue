@@ -33,7 +33,6 @@
 import type {
 	WfmAgentAbsences,
 	WfmDateRange,
-	WfmSearchAgentsAbsencesResponse,
 } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
@@ -64,8 +63,13 @@ const agents = computed(() =>
 /** [Claude] Agents that match the filters, on all pages: the search answers it beside the agents (`aggs`). */
 const total = computed(
 	() =>
-		(aggs.value as Pick<WfmSearchAgentsAbsencesResponse, 'total'> | undefined)
-			?.total,
+		(
+			aggs.value as
+				| {
+						total?: string;
+				  }
+				| undefined
+		)?.total,
 );
 
 const date = ref(toIsoDay(new Date()));

@@ -32,10 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import type {
-	WfmDateRange,
-	WfmSearchAgentsWorkingScheduleResponse,
-} from '@webitel/api-services/gen/models';
+import type { WfmDateRange } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import {
@@ -80,7 +77,9 @@ const {
 const agentsAggs = computed(
 	() =>
 		aggs.value as
-			| Pick<WfmSearchAgentsWorkingScheduleResponse, 'total'>
+			| {
+					total?: string;
+			  }
 			| undefined,
 );
 
