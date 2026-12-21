@@ -20,7 +20,7 @@
           v-model:date="date"
           v-model:selected="selectedAgents"
           :agents="agentsDataList"
-          :total="agentsTotal"
+          :total="agentsAggs?.total"
           :next="agentsNext"
           :schedule="scheduleItemInstance"
           @next="appendAgents"
@@ -32,7 +32,10 @@
 </template>
 
 <script setup lang="ts">
-import type { WfmDateRange } from '@webitel/api-services/gen/models';
+import type {
+	WfmDateRange,
+	WfmSearchAgentsWorkingScheduleResponse,
+} from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import {
@@ -62,7 +65,7 @@ const { initialize: initializeSchedule, $reset: resetSchedule } =
 const scheduleAgentsStore = useScheduleAgentsStore();
 const {
 	dataList: agentsDataList,
-	total: agentsTotal,
+	aggs,
 	next: agentsNext,
 	isStoreSetUp: isAgentsStoreSetUp,
 } = storeToRefs(scheduleAgentsStore);
@@ -72,6 +75,14 @@ const {
 	addFilter: addAgentsFilter,
 	$reset: resetAgents,
 } = scheduleAgentsStore;
+
+/** [Claude] Agents that match the filters, on all pages: the search answers it beside the agents (`AgentsWorkingScheduleAPI.getList`). */
+const agentsAggs = computed(
+	() =>
+		aggs.value as
+			| Pick<WfmSearchAgentsWorkingScheduleResponse, 'total'>
+			| undefined,
+);
 
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
 const selectedAgents = ref<string[]>([]);

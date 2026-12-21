@@ -33,6 +33,7 @@
 import type {
 	WfmAgentAbsences,
 	WfmDateRange,
+	WfmSearchAgentsAbsencesResponse,
 } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
@@ -52,12 +53,19 @@ const { t } = useI18n();
 const { close } = useClose(WfmSections.Agents);
 
 const agentAbsencesStore = useAgentAbsencesStore();
-const { dataList, total, next, isStoreSetUp } = storeToRefs(agentAbsencesStore);
+const { dataList, aggs, next, isStoreSetUp } = storeToRefs(agentAbsencesStore);
 const { initialize, addFilter, appendToDataList, $reset } = agentAbsencesStore;
 
 /** [Claude] The store's agents with absences as the days of `wt-scheduler`. */
 const agents = computed(() =>
 	(dataList.value as WfmAgentAbsences[]).map(toAgentSchedule),
+);
+
+/** [Claude] Agents that match the filters, on all pages: the search answers it beside the agents (`aggs`). */
+const total = computed(
+	() =>
+		(aggs.value as Pick<WfmSearchAgentsAbsencesResponse, 'total'> | undefined)
+			?.total,
 );
 
 const date = ref(toIsoDay(new Date()));
