@@ -30,10 +30,10 @@ import type { WfmAgentAbsences } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import {
-	formatDate,
 	periods,
 	SchedulerView,
-	toUtcDay,
+	toIsoDay,
+	toUtcDayTimestamp,
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { parseISO } from 'date-fns';
@@ -58,15 +58,15 @@ const agents = computed(() =>
 
 const view = ref<SchedulerView>(SchedulerView.Week);
 
-const date = ref(formatDate(new Date()));
+const date = ref(toIsoDay(new Date()));
 
 /** [Claude] The shown period as the `date` filter: the request's `date.from` and `date.to`. */
 const period = computed(() => {
 	const { start, end } = periods[view.value];
 	const day = parseISO(date.value);
 	return {
-		from: toUtcDay(start(day)),
-		to: toUtcDay(end(day)),
+		from: toUtcDayTimestamp(start(day)),
+		to: toUtcDayTimestamp(end(day)),
 	};
 });
 
