@@ -1,4 +1,10 @@
-import type { WfmWorkingSchedule } from '@webitel/api-services/gen-wire/models';
+import type {
+	WfmCalendarDay,
+	WfmHoliday,
+	WfmScheduleCalendar,
+	WfmScheduleCalendarWeek,
+	WfmWorkingSchedule,
+} from '@webitel/api-services/gen-wire/models';
 import { WfmAbsenceType } from '@webitel/api-services/gen-wire/models';
 
 // [Claude] Shifts of the agents in the wire format of SearchAgentsWorkingSchedule: snake_case, epoch ms as strings.
@@ -308,21 +314,16 @@ const getAbsence = (agentIndex: number, dayIndex: number) => {
 };
 
 /** [Claude] Mon–Fri 9:00–18:00, Saturday and Sunday without ranges (days off), as the calendar of SearchAgentsWorkingSchedule. */
-const WORKING_DAY = {
+const WORKING_DAY: WfmCalendarDay = {
 	ranges: [
 		{
-			start_time_at: 540,
-			end_time_at: 1080,
+			start: 540,
+			end: 1080,
 		},
 	],
 };
 
-const week: Record<
-	number,
-	{
-		ranges?: typeof WORKING_DAY.ranges;
-	}
-> = {
+const week: WfmScheduleCalendarWeek = {
 	0: {},
 	1: WORKING_DAY,
 	2: WORKING_DAY,
@@ -332,13 +333,15 @@ const week: Record<
 	6: {},
 };
 
-export const scheduleCalendarMock = {
+export const scheduleCalendarMock: WfmScheduleCalendar = {
 	time_zone: 'Europe/Kyiv',
 	week,
 };
 
 /** [Claude] Two holidays: the 4th and the 18th day of the schedule. */
-export const getScheduleHolidays = (schedule: WfmWorkingSchedule) =>
+export const getScheduleHolidays = (
+	schedule: WfmWorkingSchedule,
+): WfmHoliday[] =>
 	[
 		3,
 		17,
@@ -348,12 +351,7 @@ export const getScheduleHolidays = (schedule: WfmWorkingSchedule) =>
 	}));
 
 /** [Claude] A day off by the calendar (Saturday, Sunday) or a holiday: no shifts there. */
-const isDayOff = (
-	time: number,
-	holidays: {
-		date: string;
-	}[],
-) =>
+const isDayOff = (time: number, holidays: WfmHoliday[]) =>
 	!week[new Date(time).getUTCDay()].ranges ||
 	holidays.some(({ date }) => Number(date) === time);
 
