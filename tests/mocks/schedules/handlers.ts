@@ -17,6 +17,7 @@ import {
 	getScheduleHolidays,
 	scheduleCalendarMock,
 } from './agentShiftsMock';
+import { getForecastMock, getPlannedMock } from './forecastMock';
 import {
 	AGENTS_PER_NEW_TEAM,
 	getTeamAgents,
@@ -71,6 +72,12 @@ const toInt64 = (value: unknown) =>
 
 const isSameLookup = (a?: WfmLookupEntity, b?: WfmLookupEntity) =>
 	(a?.id ?? '') === (b?.id ?? '');
+
+/** [Claude] A day in `date.from`–`date.to` of the request, both included. */
+const isInPeriod =
+	(from: number, to: number) =>
+	({ date }: { date?: string }) =>
+		Number(date) >= from && Number(date) <= to;
 
 export const workingSchedulesHandlers = [
 	http.get(baseUrl, ({ request }) => {
@@ -220,12 +227,10 @@ export const workingSchedulesHandlers = [
 		const query = new URL(request.url).searchParams;
 		const from = Number(query.get('date.from') ?? 0);
 		const to = Number(query.get('date.to') ?? Number.MAX_SAFE_INTEGER);
-		const isInPeriod = ({ date }: { date?: string }) =>
-			Number(date) >= from && Number(date) <= to;
 		const found = sortItems(schedule.agents ?? [], 'name').map(
 			(agent, index) => ({
 				agent,
-				schedule: getAgentShifts(schedule, index).filter(isInPeriod),
+				schedule: getAgentShifts(schedule, index).filter(isInPeriod(from, to)),
 			}),
 		);
 		const { items, next } = paginateItems(found, {
@@ -237,7 +242,37 @@ export const workingSchedulesHandlers = [
 			next,
 			total: String(found.length),
 			calendar: scheduleCalendarMock,
-			holidays: getScheduleHolidays(schedule).filter(isInPeriod),
+			holidays: getScheduleHolidays(schedule).filter(isInPeriod(from, to)),
 		});
+	}),
+
+	// [Claude] ReadWorkingScheduleForecast: the agents every day and every hour of `date.from`–`date.to` needs (forecastMock).
+	http.get(`${baseUrl}/:id/forecast`, ({ params, request }) => {
+		if (!findSchedule(params.id as string)) {
+			return notFound(params.id as string);
+		}
+		const query = new URL(request.url).searchParams;
+		return HttpResponse.json(
+			getForecastMock(
+				Number(query.get('date.from')),
+				Number(query.get('date.to')),
+			),
+		);
+	}),
+
+	// [Claude] ReadWorkingSchedulePlanned: counted from the same shifts as SearchAgentsWorkingSchedule shows, so the bars match the grid.
+	http.get(`${baseUrl}/:id/planned`, ({ params, request }) => {
+		const schedule = findSchedule(params.id as string);
+		if (!schedule) return notFound(params.id as string);
+		const query = new URL(request.url).searchParams;
+		const from = Number(query.get('date.from') ?? 0);
+		const to = Number(query.get('date.to') ?? Number.MAX_SAFE_INTEGER);
+		return HttpResponse.json(
+			getPlannedMock(
+				sortItems(schedule.agents ?? [], 'name').map((_, index) =>
+					getAgentShifts(schedule, index).filter(isInPeriod(from, to)),
+				),
+			),
+		);
 	}),
 ];
