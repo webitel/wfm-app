@@ -17,6 +17,7 @@ import {
 	getScheduleHolidays,
 	scheduleCalendarMock,
 } from './agentShiftsMock';
+import { getForecastMock, getPlannedMock } from './forecastMock';
 import {
 	AGENTS_PER_NEW_TEAM,
 	getTeamAgents,
@@ -241,5 +242,37 @@ export const workingSchedulesHandlers = [
 				({ date }) => Number(date) >= from && Number(date) <= to,
 			),
 		});
+	}),
+
+	// [Claude] ReadWorkingScheduleForecast: the agents every day and every hour of `date.from`–`date.to` needs (forecastMock).
+	http.get(`${baseUrl}/:id/forecast`, ({ params, request }) => {
+		if (!findSchedule(params.id as string)) {
+			return notFound(params.id as string);
+		}
+		const query = new URL(request.url).searchParams;
+		return HttpResponse.json(
+			getForecastMock(
+				Number(query.get('date.from')),
+				Number(query.get('date.to')),
+			),
+		);
+	}),
+
+	// [Claude] ReadWorkingSchedulePlanned: counted from the same shifts as SearchAgentsWorkingSchedule shows, so the bars match the grid.
+	http.get(`${baseUrl}/:id/planned`, ({ params, request }) => {
+		const schedule = findSchedule(params.id as string);
+		if (!schedule) return notFound(params.id as string);
+		const query = new URL(request.url).searchParams;
+		const from = Number(query.get('date.from') ?? 0);
+		const to = Number(query.get('date.to') ?? Number.MAX_SAFE_INTEGER);
+		return HttpResponse.json(
+			getPlannedMock(
+				sortItems(schedule.agents ?? [], 'name').map((_, index) =>
+					getAgentShifts(schedule, index).filter(
+						({ date }) => Number(date) >= from && Number(date) <= to,
+					),
+				),
+			),
+		);
 	}),
 ];
