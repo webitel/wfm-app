@@ -1,5 +1,7 @@
 import { WfmSections } from '@webitel/ui-sdk/enums';
 
+import { ScheduleChangedField } from '../../../modules/schedules/enums/ScheduleChangedField';
+
 export default {
 	wfm: 'WFM',
 	startPage: {
@@ -42,6 +44,25 @@ export default {
 			sickLeavesPerYear: 'Yiliga kasallik kunlari',
 			daysOffPerYear: 'Yiliga dam olish kunlari',
 			pauseDuration: "To'xtash davomiyligi (daqiqa)",
+		},
+	},
+	schedules: {
+		startDate: 'Boshlanish sanasi',
+		endDate: 'Tugash sanasi',
+		timelineFrom: 'Vaqt shkalasi boshi',
+		timelineTo: 'Vaqt shkalasi oxiri',
+		specialTimeSkills: "Maxsus vaqt ko'nikmalari",
+		blockOutsideActivity: 'Smenadan tashqari operator faolligini bloklash',
+		createSchedule: 'Yangi jadval yaratish',
+		editSchedule: 'Jadvalni tahrirlash',
+		deleteConfirmationText:
+			'Tanlangan {selected} ta yozuvdan {deletable} tasini o‘chirishni xohlaysizmi? Faqat Draft holatidagi jadvallarni o‘chirish mumkin.',
+		editConfirmation: 'Jadvalni tahrirlashni tasdiqlash',
+		editConfirmationText: {
+			[ScheduleChangedField.Period]:
+				"Yangi davrdan tashqaridagi smenalar o'chiriladi. Davom etasizmi?",
+			[ScheduleChangedField.Assignment]:
+				"Jadvalning barcha smenalari o'chiriladi. Davom etasizmi?",
 		},
 	},
 };
