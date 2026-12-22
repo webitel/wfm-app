@@ -1,14 +1,11 @@
 import type { WfmAgentAbsences } from '@webitel/api-services/gen-wire/models';
 import { WfmAbsenceType } from '@webitel/api-services/gen-wire/models';
-import { addDays, format, startOfToday } from 'date-fns';
+import { dateToUtcDayTimestamp } from '@webitel/api-services/utils';
+import { addDays, startOfToday } from 'date-fns';
 import { getTeamAgents } from '../schedules/workingSchedulesMock';
 
 // [Claude] Agents with absences in the wire format of SearchAgentsAbsences: snake_case, dates as 00:00 UTC epoch ms strings.
 // [Claude] Days count from today, so every view opened on today has absences of all three types.
-
-/** [Claude] A local day → 00:00 UTC of it in epoch ms, as the backend sends a day: `new Date(2026, 9, 6)` → `'1791244800000'`. */
-const toUtcDayTimestamp = (day: Date) =>
-	String(Date.parse(`${format(day, 'yyyy-MM-dd')}T00:00:00Z`));
 
 const Vacation = WfmAbsenceType.AbsenceTypeVacation;
 const Sickday = WfmAbsenceType.AbsenceTypeSickday;
@@ -150,7 +147,9 @@ export const agentAbsencesMock: WfmAgentAbsences[] = getTeamAgents(
 			},
 			(_, offset) => ({
 				id: String(++lastId),
-				absent_at: toUtcDayTimestamp(addDays(startOfToday(), from + offset)),
+				absent_at: dateToUtcDayTimestamp(
+					addDays(startOfToday(), from + offset),
+				),
 				type_id: type,
 			}),
 		),

@@ -18,7 +18,7 @@
         <wt-scheduler
           v-if="date"
           v-model:date="date"
-          v-model:selected="selectedAgents"
+          v-model:selected-ids="selectedAgentIds"
           :agents="agentsDataList"
           :total="agentsAggs?.total"
           :next="agentsNext"
@@ -36,17 +36,18 @@
 </template>
 
 <script setup lang="ts">
-import { WorkingSchedulesAPI } from '@webitel/api-services/api';
+import {
+	type AgentsWorkingScheduleListAggs,
+	WorkingSchedulesAPI,
+} from '@webitel/api-services/api';
 import type {
 	WfmDateRange,
-	WfmHoliday,
 	WfmReadWorkingSchedulePlannedResponse,
-	WfmScheduleCalendar,
 } from '@webitel/api-services/gen/models';
+import { utcDayTimestampToIsoDay } from '@webitel/api-services/utils';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import {
-	fromUtcDayTimestamp,
 	type SchedulerForecast,
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
@@ -75,29 +76,22 @@ const {
 	dataList: agentsDataList,
 	aggs,
 	next: agentsNext,
-	isStoreSetUp: isAgentsStoreSetUp,
 } = storeToRefs(scheduleAgentsStore);
 const {
 	initialize: initializeAgents,
 	appendToDataList: appendAgents,
+	hasFilter: hasAgentsFilter,
 	addFilter: addAgentsFilter,
 	$reset: resetAgents,
 } = scheduleAgentsStore;
 
 /** [Claude] What the search answers beside the agents (`AgentsWorkingScheduleAPI.getList`): how many match on all pages, the schedule's calendar and the holidays of the period. */
 const agentsAggs = computed(
-	() =>
-		aggs.value as
-			| {
-					total?: string;
-					calendar?: WfmScheduleCalendar;
-					holidays?: WfmHoliday[];
-			  }
-			| undefined,
+	() => aggs.value as AgentsWorkingScheduleListAggs | undefined,
 );
 
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
-const selectedAgents = ref<string[]>([]);
+const selectedAgentIds = ref<string[]>([]);
 
 /** [Claude] Any day of the shown week, `YYYY-MM-DD`: the schedule's first day once it loads. */
 const date = ref('');
@@ -127,15 +121,17 @@ const loadForecast = async (period: WfmDateRange) => {
 
 /**
  * [Claude] The scheduler's shown days, also on its first render: the agents' `date` filter (`date.from`, `date.to`)
- * and the Forecast row. The first one loads the agents, so the search never goes without a period; later ones reload them from page 1.
+ * and the Forecast row. The first one on each visit loads the agents of this schedule, so the search never goes without a period; later ones reload them from page 1.
+ * "First" is "no `date` filter yet": `$reset` drops the filters and `parentId`, but keeps the store's internal `isStoreSetUp`.
  */
 const changePeriod = (value: WfmDateRange) => {
+	const isFirstPeriod = !hasAgentsFilter('date');
 	loadForecast(value);
 	addAgentsFilter({
 		name: 'date',
 		value,
 	});
-	if (!isAgentsStoreSetUp.value) {
+	if (isFirstPeriod) {
 		initializeAgents({
 			parentId: props.id,
 		});
@@ -148,7 +144,7 @@ const initialize = async () => {
 	});
 	const { startDateAt } = scheduleItemInstance.value;
 	if (startDateAt) {
-		date.value = fromUtcDayTimestamp(startDateAt);
+		date.value = utcDayTimestampToIsoDay(startDateAt);
 	}
 };
 

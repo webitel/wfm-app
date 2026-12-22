@@ -221,12 +221,12 @@ export const workingSchedulesHandlers = [
 		const query = new URL(request.url).searchParams;
 		const from = Number(query.get('date.from') ?? 0);
 		const to = Number(query.get('date.to') ?? Number.MAX_SAFE_INTEGER);
+		const isInPeriod = ({ date }: { date?: string }) =>
+			Number(date) >= from && Number(date) <= to;
 		const found = sortItems(schedule.agents ?? [], 'name').map(
 			(agent, index) => ({
 				agent,
-				schedule: getAgentShifts(schedule, index).filter(
-					({ date }) => Number(date) >= from && Number(date) <= to,
-				),
+				schedule: getAgentShifts(schedule, index).filter(isInPeriod),
 			}),
 		);
 		const { items, next } = paginateItems(found, {
@@ -238,9 +238,7 @@ export const workingSchedulesHandlers = [
 			next,
 			total: String(found.length),
 			calendar: scheduleCalendarMock,
-			holidays: getScheduleHolidays(schedule).filter(
-				({ date }) => Number(date) >= from && Number(date) <= to,
-			),
+			holidays: getScheduleHolidays(schedule).filter(isInPeriod),
 		});
 	}),
 
