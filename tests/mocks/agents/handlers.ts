@@ -1,12 +1,14 @@
-import { HttpResponse, http } from 'msw';
-import { matchesSearch, paginateItems } from '../utils';
+import { delay, HttpResponse, http } from 'msw';
+import { matchesSearch, PAGE_DELAY, paginateItems } from '../utils';
 import { agentAbsencesMock } from './agentAbsencesMock';
 
 // [Claude] SearchAgentsAbsences (AgentAbsenceAPI of api-services calls it): the agents by name with their absences in `date.from`–`date.to`.
 const baseUrl = `${import.meta.env.VITE_API_URL}/wfm/agents/absences`;
 
 export const agentAbsencesHandlers = [
-	http.get(baseUrl, ({ request }) => {
+	http.get(baseUrl, async ({ request }) => {
+		// [Claude] As a real backend: the next page comes a bit later, so scrolling shows the agents appended.
+		await delay(PAGE_DELAY);
 		const query = new URL(request.url).searchParams;
 		const from = Number(query.get('date.from') ?? 0);
 		const to = Number(query.get('date.to') ?? Number.MAX_SAFE_INTEGER);

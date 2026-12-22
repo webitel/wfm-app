@@ -3,12 +3,12 @@ import type {
 	WfmWorkingSchedule,
 } from '@webitel/api-services/gen-wire/models';
 import { WfmWorkingScheduleState } from '@webitel/api-services/gen-wire/models';
-import { HttpResponse, http } from 'msw';
-import { AgentsWorkingScheduleUrl } from '../../../src/modules/schedules/api/agentsWorkingSchedule';
+import { delay, HttpResponse, http } from 'msw';
 import {
 	errorResponse,
 	isOneOf,
 	matchesSearch,
+	PAGE_DELAY,
 	paginateItems,
 	sortItems,
 } from '../utils';
@@ -24,7 +24,7 @@ import {
 // [Claude] URL, params and response of webitel/protos#532 (WorkingSchedulesAPI of api-services calls it):
 // [Claude] an assumption until the WFM backend is built.
 const baseUrl = `${import.meta.env.VITE_API_URL}/wfm/lookups/working_schedules`;
-const agentsUrl = `${import.meta.env.VITE_API_URL}${AgentsWorkingScheduleUrl}`;
+const agentsUrl = `${import.meta.env.VITE_API_URL}/wfm/agents/working_schedules`;
 
 const { Draft, Active, Archived } = {
 	Draft: WfmWorkingScheduleState.WorkingScheduleStateDraft,
@@ -207,15 +207,21 @@ export const workingSchedulesHandlers = [
 		});
 	}),
 
-	// [Claude] SearchAgentsWorkingSchedule: the schedule's agents by name with their shifts (agentShiftsMock).
-	http.get(`${agentsUrl}/:id`, ({ params, request }) => {
+	// [Claude] SearchAgentsWorkingSchedule: the schedule's agents by name with their days in `date.from`–`date.to` (agentShiftsMock).
+	http.get(`${agentsUrl}/:id`, async ({ params, request }) => {
+		// [Claude] As a real backend: the next page comes a bit later, so scrolling shows the agents appended.
+		await delay(PAGE_DELAY);
 		const schedule = findSchedule(params.id as string);
 		if (!schedule) return notFound(params.id as string);
 		const query = new URL(request.url).searchParams;
+		const from = Number(query.get('date.from') ?? 0);
+		const to = Number(query.get('date.to') ?? Number.MAX_SAFE_INTEGER);
 		const found = sortItems(schedule.agents ?? [], 'name').map(
 			(agent, index) => ({
 				agent,
-				schedule: getAgentShifts(schedule, index),
+				schedule: getAgentShifts(schedule, index).filter(
+					({ date }) => Number(date) >= from && Number(date) <= to,
+				),
 			}),
 		);
 		const { items, next } = paginateItems(found, {

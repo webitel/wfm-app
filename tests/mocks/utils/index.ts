@@ -62,3 +62,6 @@ export const errorResponse = (status: number, id: string, detail: string) =>
 			status,
 		},
 	);
+
+/** [Claude] How long a mocked page of agents takes, ms: enough to see the next page come on scroll. */
+export const PAGE_DELAY = 800;
