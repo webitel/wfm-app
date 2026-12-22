@@ -1,4 +1,10 @@
-import type { WfmWorkingSchedule } from '@webitel/api-services/gen-wire/models';
+import type {
+	WfmCalendarDay,
+	WfmHoliday,
+	WfmScheduleCalendar,
+	WfmScheduleCalendarWeek,
+	WfmWorkingSchedule,
+} from '@webitel/api-services/gen-wire/models';
 import { WfmAbsenceType } from '@webitel/api-services/gen-wire/models';
 
 // [Claude] Shifts of the agents in the wire format of SearchAgentsWorkingSchedule: snake_case, epoch ms as strings.
@@ -307,12 +313,58 @@ const getAbsence = (agentIndex: number, dayIndex: number) => {
 		: undefined;
 };
 
-/** [Claude] The agent's days of the schedule: `date` is 00:00 UTC of the day, as the backend sends it. Every day has an absence or a shift: a hand-made case every 3rd day, a random one else. */
+/** [Claude] Mon–Fri 9:00–18:00, Saturday and Sunday without ranges (days off), as the calendar of SearchAgentsWorkingSchedule. */
+const WORKING_DAY: WfmCalendarDay = {
+	ranges: [
+		{
+			start: 540,
+			end: 1080,
+		},
+	],
+};
+
+const week: WfmScheduleCalendarWeek = {
+	0: {},
+	1: WORKING_DAY,
+	2: WORKING_DAY,
+	3: WORKING_DAY,
+	4: WORKING_DAY,
+	5: WORKING_DAY,
+	6: {},
+};
+
+export const scheduleCalendarMock: WfmScheduleCalendar = {
+	time_zone: 'Europe/Kyiv',
+	week,
+};
+
+/** [Claude] Two holidays: the 4th and the 18th day of the schedule. */
+export const getScheduleHolidays = (
+	schedule: WfmWorkingSchedule,
+): WfmHoliday[] =>
+	[
+		3,
+		17,
+	].map((index) => ({
+		date: String(Number(schedule.start_date_at) + index * DAY),
+		name: `Holiday ${index + 1}`,
+	}));
+
+/** [Claude] A day off by the calendar (Saturday, Sunday) or a holiday: no shifts there. */
+const isDayOff = (time: number, holidays: WfmHoliday[]) =>
+	!week[new Date(time).getUTCDay()].ranges ||
+	holidays.some(({ date }) => Number(date) === time);
+
+/**
+ * [Claude] The agent's days of the schedule: `date` is 00:00 UTC of the day, as the backend sends it. An absence, or on a
+ * working day a shift (a hand-made case every 3rd day, a random one else); days off and holidays have no shifts.
+ */
 export const getAgentShifts = (
 	schedule: WfmWorkingSchedule,
 	agentIndex: number,
 ) => {
 	const days = [];
+	const holidays = getScheduleHolidays(schedule);
 	for (
 		let time = Number(schedule.start_date_at);
 		time <= Number(schedule.end_date_at);
@@ -330,6 +382,7 @@ export const getAgentShifts = (
 			});
 			continue;
 		}
+		if (isDayOff(time, holidays)) continue;
 		days.push({
 			date: String(time),
 			shifts:

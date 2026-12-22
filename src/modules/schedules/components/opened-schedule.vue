@@ -20,9 +20,11 @@
           v-model:date="date"
           v-model:selected-ids="selectedAgentIds"
           :agents="agentsDataList"
-          :total="agentsTotal"
+          :total="agentsAggs?.total"
           :next="agentsNext"
           :schedule="scheduleItemInstance"
+          :calendar="agentsAggs?.calendar"
+          :holidays="agentsAggs?.holidays"
           @next="appendAgents"
           @change="changePeriod"
         />
@@ -72,9 +74,9 @@ const {
 	$reset: resetAgents,
 } = scheduleAgentsStore;
 
-/** [Claude] Agents that match the filters, on all pages: the search answers it beside the agents (`AgentsWorkingScheduleAPI.getList`). */
-const agentsTotal = computed(
-	() => (aggs.value as AgentsWorkingScheduleListAggs | undefined)?.total,
+/** [Claude] What the search answers beside the agents (`AgentsWorkingScheduleAPI.getList`): how many match on all pages, the schedule's calendar and the holidays of the period. */
+const agentsAggs = computed(
+	() => aggs.value as AgentsWorkingScheduleListAggs | undefined,
 );
 
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
