@@ -1,6 +1,6 @@
 import type { WfmAgentAbsences } from '@webitel/api-services/gen-wire/models';
 import { WfmAbsenceType } from '@webitel/api-services/gen-wire/models';
-import { toUtcDayTimestamp } from '@webitel/ui-sdk/modules/Scheduler';
+import { dateToUtcDayTimestamp } from '@webitel/api-services/utils';
 import { addDays, startOfToday } from 'date-fns';
 import { getTeamAgents } from '../schedules/workingSchedulesMock';
 
@@ -144,7 +144,9 @@ export const agentAbsencesMock: WfmAgentAbsences[] = getTeamAgents(
 			},
 			(_, offset) => ({
 				id: String(++lastId),
-				absent_at: toUtcDayTimestamp(addDays(startOfToday(), from + offset)),
+				absent_at: dateToUtcDayTimestamp(
+					addDays(startOfToday(), from + offset),
+				),
 				type_id: type,
 			}),
 		),

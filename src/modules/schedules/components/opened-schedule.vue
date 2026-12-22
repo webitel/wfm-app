@@ -27,12 +27,10 @@
 </template>
 
 <script setup lang="ts">
+import { utcDayTimestampToIsoDay } from '@webitel/api-services/utils';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
-import {
-	fromUtcDayTimestamp,
-	WtScheduler,
-} from '@webitel/ui-sdk/modules/Scheduler';
+import { WtScheduler } from '@webitel/ui-sdk/modules/Scheduler';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -67,7 +65,7 @@ const initialize = async () => {
 	});
 	const { startDateAt } = scheduleItemInstance.value;
 	if (startDateAt) {
-		date.value = fromUtcDayTimestamp(startDateAt);
+		date.value = utcDayTimestampToIsoDay(startDateAt);
 	}
 	await initializeAgents({
 		parentId: props.id,

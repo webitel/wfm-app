@@ -27,13 +27,13 @@
 
 <script setup lang="ts">
 import type { WfmAgentAbsences } from '@webitel/api-services/gen/models';
+import { dateToUtcDayTimestamp } from '@webitel/api-services/utils';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import {
 	periods,
 	SchedulerView,
 	toIsoDay,
-	toUtcDayTimestamp,
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { parseISO } from 'date-fns';
@@ -65,8 +65,8 @@ const period = computed(() => {
 	const { start, end } = periods[view.value];
 	const day = parseISO(date.value);
 	return {
-		from: toUtcDayTimestamp(start(day)),
-		to: toUtcDayTimestamp(end(day)),
+		from: dateToUtcDayTimestamp(start(day)),
+		to: dateToUtcDayTimestamp(end(day)),
 	};
 });
 
