@@ -16,7 +16,7 @@
       <section class="the-agents__content">
         <wt-scheduler
           v-model:date="date"
-          v-model:selected="selected"
+          v-model:selected-ids="selectedIds"
           :agents="agents"
           :total="total"
           :next="next"
@@ -30,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+import type { AgentAbsenceListAggs } from '@webitel/api-services/api';
 import type {
 	WfmAgentAbsences,
 	WfmDateRange,
@@ -52,8 +53,9 @@ const { t } = useI18n();
 const { close } = useClose(WfmSections.Agents);
 
 const agentAbsencesStore = useAgentAbsencesStore();
-const { dataList, aggs, next, isStoreSetUp } = storeToRefs(agentAbsencesStore);
-const { initialize, addFilter, appendToDataList, $reset } = agentAbsencesStore;
+const { dataList, aggs, next } = storeToRefs(agentAbsencesStore);
+const { initialize, hasFilter, addFilter, appendToDataList, $reset } =
+	agentAbsencesStore;
 
 /** [Claude] The store's agents with absences as the days of `wt-scheduler`. */
 const agents = computed(() =>
@@ -62,31 +64,26 @@ const agents = computed(() =>
 
 /** [Claude] Agents that match the filters, on all pages: the search answers it beside the agents (`aggs`). */
 const total = computed(
-	() =>
-		(
-			aggs.value as
-				| {
-						total?: string;
-				  }
-				| undefined
-		)?.total,
+	() => (aggs.value as AgentAbsenceListAggs | undefined)?.total,
 );
 
 const date = ref(toIsoDay(new Date()));
 
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
-const selected = ref<string[]>([]);
+const selectedIds = ref<string[]>([]);
 
 /**
  * [Claude] The scheduler's shown days, also on its first render: the `date` filter (`date.from`, `date.to`).
- * The first one loads the agents, so the search never goes without a period; later ones reload them from page 1.
+ * The first one on each visit loads the agents, so the search never goes without a period; later ones reload them from page 1.
+ * "First" is "no `date` filter yet": `$reset` drops the filters, but keeps the store's internal `isStoreSetUp`.
  */
 const changePeriod = (value: WfmDateRange) => {
+	const isFirstPeriod = !hasFilter('date');
 	addFilter({
 		name: 'date',
 		value,
 	});
-	if (!isStoreSetUp.value) {
+	if (isFirstPeriod) {
 		initialize();
 	}
 };

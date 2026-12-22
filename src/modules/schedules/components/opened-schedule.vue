@@ -18,9 +18,9 @@
         <wt-scheduler
           v-if="date"
           v-model:date="date"
-          v-model:selected="selectedAgents"
+          v-model:selected-ids="selectedAgentIds"
           :agents="agentsDataList"
-          :total="agentsAggs?.total"
+          :total="agentsTotal"
           :next="agentsNext"
           :schedule="scheduleItemInstance"
           @next="appendAgents"
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import type { AgentsWorkingScheduleListAggs } from '@webitel/api-services/api';
 import type { WfmDateRange } from '@webitel/api-services/gen/models';
 import { utcDayTimestampToIsoDay } from '@webitel/api-services/utils';
 import { useClose } from '@webitel/ui-sdk/composables';
@@ -62,41 +63,38 @@ const {
 	dataList: agentsDataList,
 	aggs,
 	next: agentsNext,
-	isStoreSetUp: isAgentsStoreSetUp,
 } = storeToRefs(scheduleAgentsStore);
 const {
 	initialize: initializeAgents,
 	appendToDataList: appendAgents,
+	hasFilter: hasAgentsFilter,
 	addFilter: addAgentsFilter,
 	$reset: resetAgents,
 } = scheduleAgentsStore;
 
 /** [Claude] Agents that match the filters, on all pages: the search answers it beside the agents (`AgentsWorkingScheduleAPI.getList`). */
-const agentsAggs = computed(
-	() =>
-		aggs.value as
-			| {
-					total?: string;
-			  }
-			| undefined,
+const agentsTotal = computed(
+	() => (aggs.value as AgentsWorkingScheduleListAggs | undefined)?.total,
 );
 
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
-const selectedAgents = ref<string[]>([]);
+const selectedAgentIds = ref<string[]>([]);
 
 /** [Claude] Any day of the shown week, `YYYY-MM-DD`: the schedule's first day once it loads. */
 const date = ref('');
 
 /**
  * [Claude] The scheduler's shown days, also on its first render: the agents' `date` filter (`date.from`, `date.to`).
- * The first one loads the agents, so the search never goes without a period; later ones reload them from page 1.
+ * The first one on each visit loads the agents of this schedule, so the search never goes without a period; later ones reload them from page 1.
+ * "First" is "no `date` filter yet": `$reset` drops the filters and `parentId`, but keeps the store's internal `isStoreSetUp`.
  */
 const changePeriod = (value: WfmDateRange) => {
+	const isFirstPeriod = !hasAgentsFilter('date');
 	addAgentsFilter({
 		name: 'date',
 		value,
 	});
-	if (!isAgentsStoreSetUp.value) {
+	if (isFirstPeriod) {
 		initializeAgents({
 			parentId: props.id,
 		});
