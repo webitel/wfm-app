@@ -19,7 +19,7 @@ const getDays = (from: number, to: number) =>
 	);
 
 /** [Claude] The agents an hour needs: 8–24 from 08:00 to 20:00, by a formula so reloads keep them; 0–3 at the edges, 0 at night. */
-const getNeed = (dayIndex: number, hour: number) => {
+const getNeededAgentsCount = (dayIndex: number, hour: number) => {
 	if (hour >= 8 && hour < 20) return 8 + ((dayIndex * 7 + hour * 13) % 17);
 	if (hour >= 6 && hour < 22) return (dayIndex + hour) % 4;
 	return 0;
@@ -38,7 +38,7 @@ const getDayHours = (day: number) => {
 		(_, hour) => ({
 			date: String(day),
 			start_at: String(start + hour * HOUR),
-			agents: getNeed(dayIndex, hour),
+			agents: getNeededAgentsCount(dayIndex, hour),
 		}),
 	);
 };

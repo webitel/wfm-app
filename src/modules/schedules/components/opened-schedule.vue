@@ -102,8 +102,12 @@ const forecast = ref<SchedulerForecast>({});
 /** [Claude] The agents on a shift in the shown days, per day and per 15 minutes: the planned bars of the Forecast row. */
 const planned = ref<WfmReadWorkingSchedulePlannedResponse>();
 
+/** [Claude] The period of the last forecast request: a slower answer for a period already left is dropped, so it can't overwrite the shown one. */
+let forecastPeriod: WfmDateRange | undefined;
+
 /** [Claude] The Forecast row of the shown days: both at once, the forecast and what is planned. */
 const loadForecast = async (period: WfmDateRange) => {
+	forecastPeriod = period;
 	const [forecastResponse, plannedResponse] = await Promise.all([
 		WorkingSchedulesAPI.getForecast({
 			itemId: props.id,
@@ -114,6 +118,7 @@ const loadForecast = async (period: WfmDateRange) => {
 			date: period,
 		}),
 	]);
+	if (period !== forecastPeriod) return;
 	// [Claude] TEMP: the API type still has only `items`; drop the cast after `gen:api` brings `days` and `hours`.
 	forecast.value = forecastResponse as SchedulerForecast;
 	planned.value = plannedResponse;
