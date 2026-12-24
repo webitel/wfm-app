@@ -14,6 +14,13 @@
 
     <template #main>
       <section class="the-agents__content">
+        <header class="table-title">
+          <wt-tabs
+            :current="tab"
+            :tabs="[tab]"
+          />
+        </header>
+
         <wt-scheduler
           v-model:date="date"
           v-model:selected-ids="selectedIds"
@@ -36,7 +43,7 @@ import type {
 	WfmDateRange,
 } from '@webitel/api-services/gen/models';
 import { useClose } from '@webitel/ui-sdk/composables';
-import { WfmSections } from '@webitel/ui-sdk/enums';
+import { IconAction, WfmSections } from '@webitel/ui-sdk/enums';
 import {
 	SchedulerView,
 	toIsoDay,
@@ -46,16 +53,24 @@ import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { StartPageRouteName } from '../../start-page/namespace';
 import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
 
 const { t } = useI18n();
-const { close } = useClose(WfmSections.Agents);
+const { close } = useClose(StartPageRouteName);
 
 const agentAbsencesStore = useAgentAbsencesStore();
 const { dataList, aggs, next } = storeToRefs(agentAbsencesStore);
-const { initialize, hasFilter, addFilter, appendToDataList, $reset } =
-	agentAbsencesStore;
+const {
+	initialize,
+	hasFilter,
+	addFilter,
+	appendToDataList,
+	updatePage,
+	loadDataList,
+	$reset,
+} = agentAbsencesStore;
 
 /** [Claude] The store's agents with absences as the days of `wt-scheduler`. */
 const agents = computed(() =>
@@ -87,6 +102,17 @@ const changePeriod = (value: WfmDateRange) => {
 		initialize();
 	}
 };
+
+const refresh = () => {
+	updatePage(1);
+	loadDataList();
+};
+
+/** [Claude] The page's only tab, per Figma. */
+const tab = computed(() => ({
+	text: t(`startPage.${WfmSections.Agents}.name`),
+	value: WfmSections.Agents,
+}));
 
 onUnmounted(() => {
 	$reset();
