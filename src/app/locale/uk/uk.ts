@@ -18,6 +18,9 @@ export default {
 			text: 'Ви можете створювати та керувати розкладами',
 		},
 	},
+	agents: {
+		emptyResult: 'Нічого не знайдено',
+	},
 	configuration: {
 		lookups: 'Довідники',
 	},

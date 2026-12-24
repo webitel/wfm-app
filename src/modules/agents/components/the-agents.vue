@@ -27,6 +27,15 @@
             :include="[IconAction.FILTERS, IconAction.REFRESH]"
             @click:refresh="refresh"
           >
+            <template #search-bar>
+              <dynamic-filter-search
+                :filters-manager="filtersManager"
+                :is-filters-restoring="isFiltersRestoring"
+                @filter:add="addFilter"
+                @filter:update="updateFilter"
+                @filter:delete="deleteFilter"
+              />
+            </template>
             <template #filters>
               <wt-badge :hidden="!hasFilters">
                 <wt-icon-action
@@ -66,6 +75,7 @@ import type {
 	WfmAgentAbsences,
 	WfmDateRange,
 } from '@webitel/api-services/gen/models';
+import { DynamicFilterSearchComponent as DynamicFilterSearch } from '@webitel/ui-datalist/filters';
 import { WtEmpty } from '@webitel/ui-sdk/components';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { IconAction, WfmSections } from '@webitel/ui-sdk/enums';
@@ -88,12 +98,21 @@ const { t } = useI18n();
 const { close } = useClose(StartPageRouteName);
 
 const agentAbsencesStore = useAgentAbsencesStore();
-const { dataList, aggs, next, error, isLoading, filtersManager } =
-	storeToRefs(agentAbsencesStore);
+const {
+	dataList,
+	aggs,
+	next,
+	error,
+	isLoading,
+	filtersManager,
+	isFiltersRestoring,
+} = storeToRefs(agentAbsencesStore);
 const {
 	initialize,
 	hasFilter,
 	addFilter,
+	updateFilter,
+	deleteFilter,
 	appendToDataList,
 	updatePage,
 	loadDataList,
@@ -133,7 +152,7 @@ const changePeriod = (value: WfmDateRange) => {
 
 const isFiltersPanel = ref(false);
 
-/** [Claude] The filters chosen in the panel: all but `date`, the shown period, which is always there. */
+/** [Claude] The filters chosen in the panel and the search: all but `date`, the shown period, which is always there. */
 const chosenFilters = computed(() =>
 	filtersManager.value.getAllValues({
 		exclude: [
@@ -142,19 +161,35 @@ const chosenFilters = computed(() =>
 	}),
 );
 
-const hasFilters = computed(() => !!Object.keys(chosenFilters.value).length);
+/** [Claude] The badge of the filters icon: the panel's filters, not the search. */
+const hasFilters = computed(() =>
+	Object.keys(chosenFilters.value).some((name) => name !== 'search'),
+);
 
-/** [Claude] No agent matches the chosen filters: the placeholder instead of the scheduler (agents come for any period, so only filters empty it). */
+/**
+ * [Claude] No agent matches the chosen filters or the search: the placeholder instead of the scheduler (agents come for any period, so only they empty it).
+ * With a search its own text (US_02.04), else the default one of the filters (US_02.03).
+ */
 const {
 	showEmpty,
 	image: imageEmpty,
 	text: textEmpty,
-} = useTableEmpty({
-	dataList,
-	error,
-	filters: chosenFilters,
-	isLoading,
-});
+} = useTableEmpty(
+	{
+		dataList,
+		error,
+		filters: chosenFilters,
+		isLoading,
+	},
+	() =>
+		chosenFilters.value.search
+			? {
+					text: {
+						filters: t('agents.emptyResult'),
+					},
+				}
+			: {},
+);
 
 const refresh = () => {
 	updatePage(1);
