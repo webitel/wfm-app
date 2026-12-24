@@ -18,6 +18,9 @@ export default {
 			text: 'Możesz tworzyć i zarządzać harmonogramami',
 		},
 	},
+	agents: {
+		emptyResult: 'Nie znaleziono wyników',
+	},
 	configuration: {
 		lookups: 'Wyszukiwanie',
 	},

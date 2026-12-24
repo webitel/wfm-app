@@ -18,6 +18,9 @@ export default {
 			text: 'Poți crea și gestiona programe',
 		},
 	},
+	agents: {
+		emptyResult: 'Nu s-au găsit rezultate',
+	},
 	configuration: {
 		lookups: 'Căutări',
 	},
