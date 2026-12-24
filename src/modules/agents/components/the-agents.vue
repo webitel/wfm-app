@@ -1,6 +1,6 @@
 <template>
   <wt-page-wrapper
-    :actions-panel="false"
+    :actions-panel="isFiltersPanel"
     class="the-agents"
   >
     <template #header>
@@ -12,6 +12,10 @@
       </wt-page-header>
     </template>
 
+    <template #actions-panel>
+      <agents-filters-panel @hide="isFiltersPanel = false" />
+    </template>
+
     <template #main>
       <section class="the-agents__content">
         <header class="table-title">
@@ -19,9 +23,29 @@
             :current="tab"
             :tabs="[tab]"
           />
+          <wt-action-bar
+            :include="[IconAction.FILTERS, IconAction.REFRESH]"
+            @click:refresh="refresh"
+          >
+            <template #filters>
+              <wt-badge :hidden="!hasFilters">
+                <wt-icon-action
+                  :action="IconAction.FILTERS"
+                  @click="isFiltersPanel = !isFiltersPanel"
+                />
+              </wt-badge>
+            </template>
+          </wt-action-bar>
         </header>
 
+        <wt-empty
+          v-show="showEmpty"
+          :image="imageEmpty"
+          :text="textEmpty"
+        />
+
         <wt-scheduler
+          v-show="!showEmpty"
           v-model:date="date"
           v-model:selected-ids="selectedIds"
           :agents="agents"
@@ -42,6 +66,7 @@ import type {
 	WfmAgentAbsences,
 	WfmDateRange,
 } from '@webitel/api-services/gen/models';
+import { WtEmpty } from '@webitel/ui-sdk/components';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { IconAction, WfmSections } from '@webitel/ui-sdk/enums';
 import {
@@ -49,6 +74,7 @@ import {
 	toIsoDay,
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
+import { useTableEmpty } from '@webitel/ui-sdk/src/modules/TableComponentModule/composables/useTableEmpty';
 import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -56,12 +82,14 @@ import { useI18n } from 'vue-i18n';
 import { StartPageRouteName } from '../../start-page/namespace';
 import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
+import AgentsFiltersPanel from './agents-filters-panel.vue';
 
 const { t } = useI18n();
 const { close } = useClose(StartPageRouteName);
 
 const agentAbsencesStore = useAgentAbsencesStore();
-const { dataList, aggs, next } = storeToRefs(agentAbsencesStore);
+const { dataList, aggs, next, error, isLoading, filtersManager } =
+	storeToRefs(agentAbsencesStore);
 const {
 	initialize,
 	hasFilter,
@@ -102,6 +130,31 @@ const changePeriod = (value: WfmDateRange) => {
 		initialize();
 	}
 };
+
+const isFiltersPanel = ref(false);
+
+/** [Claude] The filters chosen in the panel: all but `date`, the shown period, which is always there. */
+const chosenFilters = computed(() =>
+	filtersManager.value.getAllValues({
+		exclude: [
+			'date',
+		],
+	}),
+);
+
+const hasFilters = computed(() => !!Object.keys(chosenFilters.value).length);
+
+/** [Claude] No agent matches the chosen filters: the placeholder instead of the scheduler (agents come for any period, so only filters empty it). */
+const {
+	showEmpty,
+	image: imageEmpty,
+	text: textEmpty,
+} = useTableEmpty({
+	dataList,
+	error,
+	filters: chosenFilters,
+	isLoading,
+});
 
 const refresh = () => {
 	updatePage(1);
