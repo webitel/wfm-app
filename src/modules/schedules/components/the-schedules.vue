@@ -166,6 +166,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
+import { StartPageRouteName } from '../../start-page/namespace';
 import { ScheduleStateColorMap } from '../enums/ScheduleStateColorMap';
 import { useSchedulesDatalistStore } from '../stores/datalist/schedulesDatalistStore';
 import SchedulePopup from './schedule-popup.vue';
@@ -175,7 +176,7 @@ import SchedulesColumnFilter from './schedules-column-filter.vue';
 
 const { t } = useI18n();
 const router = useRouter();
-const { close } = useClose('the-start-page');
+const { close } = useClose(StartPageRouteName);
 
 const schedulesDatalistStore = useSchedulesDatalistStore();
 
