@@ -2,7 +2,6 @@
 	<main class="object-wrap">
 		<section class="object">
 			<wt-app-header v-if="!shouldHideHeader">
-				<wt-notifications-bar />
 				<wt-navigation-bar
 					:current-app="currentApp"
 					:nav="accessibleNav"
@@ -14,6 +13,7 @@
 					:logo-href="startPageHref"
 				/>
 				<wt-dark-mode-switcher @changed-mode="setTheme" />
+				<user-notifications-widget />
 				<wt-app-navigator
 					:apps="apps"
 					:current-app="currentApp"
@@ -37,6 +37,10 @@
 import { WtNavigationBar } from '@webitel/ui-sdk/components';
 import { WtApplication } from '@webitel/ui-sdk/enums';
 import { WtDarkModeSwitcher } from '@webitel/ui-sdk/modules/Appearance';
+import {
+	UserNotificationsWidget,
+	useUserNotificationsWidgetSocket,
+} from '@webitel/ui-sdk/modules/UserNotificationsWidget';
 import { storeToRefs } from 'pinia';
 import { computed, inject } from 'vue';
 import { useRoute } from 'vue-router';
@@ -58,6 +62,8 @@ const { logoutUser, hasApplicationVisibility } = userInfoStore;
 const { setTheme } = appearanceStore;
 const { userInfo } = storeToRefs(userInfoStore);
 const { darkMode } = storeToRefs(appearanceStore);
+
+useUserNotificationsWidgetSocket();
 
 const currentApp = WtApplication.Wfm;
 
