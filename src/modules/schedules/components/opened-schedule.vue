@@ -22,8 +22,9 @@
           :agents="agentsDataList"
           :total="agentsTotal"
           :next="agentsNext"
+          :loading="isAgentsLoading"
           :schedule="scheduleItemInstance"
-          @next="appendAgents"
+          @load-more="appendAgents"
           @change="changePeriod"
         />
       </section>
@@ -39,7 +40,7 @@ import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
 import { WtScheduler } from '@webitel/ui-sdk/modules/Scheduler';
 import { storeToRefs } from 'pinia';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useScheduleAgentsStore } from '../stores/agents/scheduleAgentsStore';
@@ -63,6 +64,7 @@ const {
 	dataList: agentsDataList,
 	aggs,
 	next: agentsNext,
+	isLoading: isAgentsLoading,
 } = storeToRefs(scheduleAgentsStore);
 const {
 	initialize: initializeAgents,
@@ -88,14 +90,19 @@ const date = ref('');
  * The first one on each visit loads the agents of this schedule, so the search never goes without a period; later ones reload them from page 1.
  * "First" is "no `date` filter yet": `$reset` drops the filters and `parentId`, but keeps the store's internal `isStoreSetUp`.
  */
-const changePeriod = (value: WfmDateRange) => {
+const changePeriod = async (value: WfmDateRange) => {
 	const isFirstPeriod = !hasAgentsFilter('date');
 	addAgentsFilter({
 		name: 'date',
 		value,
 	});
 	if (isFirstPeriod) {
-		initializeAgents({
+		/*
+		 * [Claude] On a repeat visit the store is already set up, so its filters watcher reacts to the new `date` filter.
+		 * Lets it run first, while there is no `parentId` yet (it loads nothing then), so only `initializeAgents` sends the request.
+		 */
+		await nextTick();
+		await initializeAgents({
 			parentId: props.id,
 		});
 	}
