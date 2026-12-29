@@ -18,6 +18,13 @@ export default {
 			text: 'You can create and manage schedules',
 		},
 	},
+	addAbsencePopup: {
+		title: 'Add absence',
+		absences: 'Absences',
+		typeOfAbsence: 'Type of absence',
+		agentName: 'Agent name',
+		overlap: 'Absence periods must not overlap',
+	},
 	configuration: {
 		lookups: 'Lookups',
 	},

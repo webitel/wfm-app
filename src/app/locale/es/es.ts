@@ -18,6 +18,13 @@ export default {
 			text: 'Puedes crear y gestionar horarios',
 		},
 	},
+	addAbsencePopup: {
+		title: 'Añadir ausencia',
+		absences: 'Ausencias',
+		typeOfAbsence: 'Tipo de ausencia',
+		agentName: 'Nombre del agente',
+		overlap: 'Los períodos de ausencia no deben superponerse',
+	},
 	configuration: {
 		lookups: 'Búsquedas',
 	},

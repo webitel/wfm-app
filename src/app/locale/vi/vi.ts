@@ -18,6 +18,13 @@ export default {
 			text: 'Bạn có thể tạo và quản lý lịch trình',
 		},
 	},
+	addAbsencePopup: {
+		title: 'Thêm vắng mặt',
+		absences: 'Vắng mặt',
+		typeOfAbsence: 'Loại vắng mặt',
+		agentName: 'Tên tổng đài viên',
+		overlap: 'Các khoảng thời gian vắng mặt không được chồng lấn',
+	},
 	configuration: {
 		lookups: 'Tra cứu',
 	},

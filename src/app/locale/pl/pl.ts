@@ -18,6 +18,13 @@ export default {
 			text: 'Możesz tworzyć i zarządzać harmonogramami',
 		},
 	},
+	addAbsencePopup: {
+		title: 'Dodaj nieobecność',
+		absences: 'Nieobecności',
+		typeOfAbsence: 'Typ nieobecności',
+		agentName: 'Imię agenta',
+		overlap: 'Okresy nieobecności nie mogą się nakładać',
+	},
 	configuration: {
 		lookups: 'Wyszukiwanie',
 	},

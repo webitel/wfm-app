@@ -18,6 +18,13 @@ export default {
 			text: 'Ви можете створювати та керувати розкладами',
 		},
 	},
+	addAbsencePopup: {
+		title: 'Додати відсутність',
+		absences: 'Відсутності',
+		typeOfAbsence: 'Тип відсутності',
+		agentName: "Ім'я оператора",
+		overlap: 'Періоди відсутностей не можуть перетинатися',
+	},
 	configuration: {
 		lookups: 'Довідники',
 	},
