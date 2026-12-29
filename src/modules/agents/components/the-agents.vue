@@ -63,9 +63,11 @@
           :total="total"
           :next="next"
           :views="[SchedulerView.Week, SchedulerView.Month]"
+          :is-absence-delete-disabled="!hasDeleteAccess"
           @next="appendToDataList"
           @change="changePeriod"
           @save-absence="saveAbsence"
+          @delete-absence="deleteAbsence"
         />
       </section>
 
@@ -91,7 +93,7 @@ import type {
 import { DynamicFilterSearchComponent as DynamicFilterSearch } from '@webitel/ui-datalist/filters';
 import { WtEmpty } from '@webitel/ui-sdk/components';
 import { useClose } from '@webitel/ui-sdk/composables';
-import { IconAction, WfmSections } from '@webitel/ui-sdk/enums';
+import { IconAction, WfmSections, WtObject } from '@webitel/ui-sdk/enums';
 import {
 	type SchedulerAbsenceChange,
 	type SchedulerCellSelection,
@@ -104,6 +106,7 @@ import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useUserAccessControl } from '../../../app/composables/useUserAccessControl';
 import { StartPageRouteName } from '../../start-page/namespace';
 import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
@@ -112,6 +115,9 @@ import AgentsFiltersPanel from './agents-filters-panel.vue';
 
 const { t } = useI18n();
 const { close } = useClose(StartPageRouteName);
+
+/** [Claude] US_02.07: without Delete on agent absences the bin of the Absence popover is inactive. */
+const { hasDeleteAccess } = useUserAccessControl(WtObject.AgentAbsence);
 
 const agentAbsencesStore = useAgentAbsencesStore();
 const {
@@ -247,6 +253,18 @@ const saveAbsence = async (
 		agentIds: [
 			String(agent.id),
 		],
+	});
+	refresh();
+};
+
+/**
+ * [Claude] US_02.07: the bin in the Absence popover deletes that agent's absence of that day at once, with no confirmation,
+ * and the cell gets empty. A refusal is notified by the API; the calendar reloads only after a delete.
+ */
+const deleteAbsence = async ({ agent, day }: SchedulerCellSelection) => {
+	await AgentAbsenceAPI.delete({
+		id: day.absenceId,
+		agentId: agent.id,
 	});
 	refresh();
 };
