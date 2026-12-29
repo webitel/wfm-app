@@ -24,7 +24,9 @@
             :tabs="[tab]"
           />
           <wt-action-bar
-            :include="[IconAction.FILTERS, IconAction.REFRESH]"
+            :include="[IconAction.ADD, IconAction.FILTERS, IconAction.REFRESH]"
+            :disabled:add="!selectedIds.length"
+            @click:add="isAbsencesPopupOpen = true"
             @click:refresh="refresh"
           >
             <template #search-bar>
@@ -65,6 +67,13 @@
           @change="changePeriod"
         />
       </section>
+
+      <agents-absences-popup
+        v-if="isAbsencesPopupOpen"
+        :agents="selectedAgents"
+        @close="isAbsencesPopupOpen = false"
+        @saved="onAbsenceSaved"
+      />
     </template>
   </wt-page-wrapper>
 </template>
@@ -92,6 +101,7 @@ import { useI18n } from 'vue-i18n';
 import { StartPageRouteName } from '../../start-page/namespace';
 import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
+import AgentsAbsencesPopup from './agents-absences-popup/agents-absences-popup.vue';
 import AgentsFiltersPanel from './agents-filters-panel.vue';
 
 const { t } = useI18n();
@@ -133,6 +143,15 @@ const date = ref(toIsoDay(new Date()));
 
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
 const selectedIds = ref<string[]>([]);
+
+/** [Claude] The checked agents, for the Add absence modal: only loaded agents can be checked, so the list has them all. */
+const selectedAgents = computed(() =>
+	(dataList.value as WfmAgentAbsences[])
+		.map(({ agent }) => agent)
+		.filter((agent) => selectedIds.value.includes(String(agent?.id))),
+);
+
+const isAbsencesPopupOpen = ref(false);
 
 /**
  * [Claude] The scheduler's shown days, also on its first render: the `date` filter (`date.from`, `date.to`).
@@ -194,6 +213,13 @@ const {
 const refresh = () => {
 	updatePage(1);
 	loadDataList();
+};
+
+/** [Claude] US_02.05: after SAVE the modal closes, the calendar reloads and the selection is dropped. */
+const onAbsenceSaved = () => {
+	isAbsencesPopupOpen.value = false;
+	selectedIds.value = [];
+	refresh();
 };
 
 /** [Claude] The page's only tab, per Figma. */
