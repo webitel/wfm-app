@@ -53,12 +53,12 @@ import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { StartPageRouteName } from '../../start-page/namespace';
+import { RouteNames } from '../../../app/router/_internals/RouteNames.enum';
 import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
 
 const { t } = useI18n();
-const { close } = useClose(StartPageRouteName);
+const { close } = useClose(RouteNames.StartPage);
 
 const agentAbsencesStore = useAgentAbsencesStore();
 const { dataList, aggs, next } = storeToRefs(agentAbsencesStore);
