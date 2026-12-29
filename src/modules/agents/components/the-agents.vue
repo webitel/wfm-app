@@ -27,8 +27,9 @@
           :agents="agents"
           :total="total"
           :next="next"
+          :loading="isLoading"
           :views="[SchedulerView.Week, SchedulerView.Month]"
-          @next="appendToDataList"
+          @load-more="appendToDataList"
           @change="changePeriod"
         />
       </section>
@@ -50,7 +51,7 @@ import {
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { storeToRefs } from 'pinia';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { RouteNames } from '../../../app/router/_internals/RouteNames.enum';
@@ -61,7 +62,7 @@ const { t } = useI18n();
 const { close } = useClose(RouteNames.StartPage);
 
 const agentAbsencesStore = useAgentAbsencesStore();
-const { dataList, aggs, next } = storeToRefs(agentAbsencesStore);
+const { dataList, aggs, next, isLoading } = storeToRefs(agentAbsencesStore);
 const {
 	initialize,
 	hasFilter,
@@ -69,7 +70,6 @@ const {
 	appendToDataList,
 	updatePage,
 	loadDataList,
-	$reset,
 } = agentAbsencesStore;
 
 /** [Claude] The store's agents with absences as the days of `wt-scheduler`. */
@@ -89,8 +89,9 @@ const selectedIds = ref<string[]>([]);
 
 /**
  * [Claude] The scheduler's shown days, also on its first render: the `date` filter (`date.from`, `date.to`).
- * The first one on each visit loads the agents, so the search never goes without a period; later ones reload them from page 1.
- * "First" is "no `date` filter yet": `$reset` drops the filters, but keeps the store's internal `isStoreSetUp`.
+ * The very first one loads the agents, so the search never goes without a period; later ones reload them from page 1.
+ * The store is not reset on leaving (its reset would reload without a period), so on a later visit the `date` filter is
+ * already there, and the first period of that visit only reloads the agents through the store's filters watcher.
  */
 const changePeriod = (value: WfmDateRange) => {
 	const isFirstPeriod = !hasFilter('date');
@@ -113,10 +114,6 @@ const tab = computed(() => ({
 	text: t(`startPage.${WfmSections.Agents}.name`),
 	value: WfmSections.Agents,
 }));
-
-onUnmounted(() => {
-	$reset();
-});
 
 const path = computed(() => [
 	{
