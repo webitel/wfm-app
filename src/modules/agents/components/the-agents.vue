@@ -51,6 +51,7 @@
           :agents="agents"
           :total="total"
           :next="next"
+          :loading="isLoading"
           :views="[SchedulerView.Week, SchedulerView.Month]"
           @next="appendToDataList"
           @change="changePeriod"
@@ -75,8 +76,9 @@ import {
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { useTableEmpty } from '@webitel/ui-sdk/src/modules/TableComponentModule/composables/useTableEmpty';
+import { isEqual } from 'lodash-es';
 import { storeToRefs } from 'pinia';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { StartPageRouteName } from '../../start-page/namespace';
@@ -143,6 +145,16 @@ const chosenFilters = computed(() =>
 );
 
 const hasFilters = computed(() => !!Object.keys(chosenFilters.value).length);
+
+/*
+ * [Claude] Other filters → another list: the selection drops the agents it may no longer show, as tables do on reload.
+ * `chosenFilters` is a new object on any filter change, `date` too, so it compares the values: a new period keeps the selection.
+ */
+watch(chosenFilters, (value, oldValue) => {
+	if (!isEqual(value, oldValue)) {
+		selectedIds.value = [];
+	}
+});
 
 /** [Claude] No agent matches the chosen filters: the placeholder instead of the scheduler (agents come for any period, so only filters empty it). */
 const {
