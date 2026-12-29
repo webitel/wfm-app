@@ -65,6 +65,7 @@
           :views="[SchedulerView.Week, SchedulerView.Month]"
           @next="appendToDataList"
           @change="changePeriod"
+          @save-absence="saveAbsence"
         />
       </section>
 
@@ -79,7 +80,10 @@
 </template>
 
 <script setup lang="ts">
-import type { AgentAbsenceListAggs } from '@webitel/api-services/api';
+import {
+	AgentAbsenceAPI,
+	type AgentAbsenceListAggs,
+} from '@webitel/api-services/api';
 import type {
 	WfmAgentAbsences,
 	WfmDateRange,
@@ -89,6 +93,8 @@ import { WtEmpty } from '@webitel/ui-sdk/components';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { IconAction, WfmSections } from '@webitel/ui-sdk/enums';
 import {
+	type SchedulerAbsenceChange,
+	type SchedulerCellSelection,
 	SchedulerView,
 	toIsoDay,
 	WtScheduler,
@@ -219,6 +225,29 @@ const refresh = () => {
 const onAbsenceSaved = () => {
 	isAbsencesPopupOpen.value = false;
 	selectedIds.value = [];
+	refresh();
+};
+
+/**
+ * [Claude] US_02.06: SAVE in the Absence popover writes the type over the period for that agent, by the rules of Add absence
+ * (another type is replaced). A refusal is notified by the API; the calendar reloads only after a save.
+ */
+const saveAbsence = async (
+	{ agent }: SchedulerCellSelection,
+	{ absence, date }: SchedulerAbsenceChange,
+) => {
+	await AgentAbsenceAPI.addBulk({
+		items: [
+			{
+				typeId: absence,
+				dateFrom: date.from,
+				dateTo: date.to,
+			},
+		],
+		agentIds: [
+			String(agent.id),
+		],
+	});
 	refresh();
 };
 
