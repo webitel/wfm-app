@@ -18,6 +18,13 @@ export default {
 			text: 'Poți crea și gestiona programe',
 		},
 	},
+	addAbsencePopup: {
+		title: 'Adaugă absență',
+		absences: 'Absențe',
+		typeOfAbsence: 'Tipul absenței',
+		agentName: 'Numele agentului',
+		overlap: 'Perioadele de absență nu trebuie să se suprapună',
+	},
 	configuration: {
 		lookups: 'Căutări',
 	},

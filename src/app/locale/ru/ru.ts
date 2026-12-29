@@ -18,6 +18,13 @@ export default {
 			text: 'Вы можете создавать и управлять расписаниями',
 		},
 	},
+	addAbsencePopup: {
+		title: 'Добавить отсутствие',
+		absences: 'Отсутствия',
+		typeOfAbsence: 'Тип отсутствия',
+		agentName: 'Имя оператора',
+		overlap: 'Периоды отсутствий не могут пересекаться',
+	},
 	configuration: {
 		lookups: 'Справочники',
 	},

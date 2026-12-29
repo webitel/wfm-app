@@ -18,6 +18,13 @@ export default {
 			text: 'Сіз кестелерді жасай және басқара аласыз',
 		},
 	},
+	addAbsencePopup: {
+		title: 'Болмауды қосу',
+		absences: 'Болмаулар',
+		typeOfAbsence: 'Болмау түрі',
+		agentName: 'Оператордың аты',
+		overlap: 'Болмау кезеңдері қиылыспауы керек',
+	},
 	configuration: {
 		lookups: 'Құжаттар',
 	},

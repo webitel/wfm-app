@@ -18,6 +18,13 @@ export default {
 			text: 'Siz jadval yaratishingiz va boshqarishingiz mumkin',
 		},
 	},
+	addAbsencePopup: {
+		title: "Yo'qlik qo'shish",
+		absences: "Yo'qliklar",
+		typeOfAbsence: "Yo'qlik turi",
+		agentName: 'Agent ismi',
+		overlap: "Yo'qlik davrlari bir-biriga to'g'ri kelmasligi kerak",
+	},
 	configuration: {
 		lookups: 'Kutubxonalar',
 	},
