@@ -95,7 +95,7 @@ import {
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { useTableEmpty } from '@webitel/ui-sdk/src/modules/TableComponentModule/composables/useTableEmpty';
 import { storeToRefs } from 'pinia';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { StartPageRouteName } from '../../start-page/namespace';
@@ -144,7 +144,7 @@ const date = ref(toIsoDay(new Date()));
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
 const selectedIds = ref<string[]>([]);
 
-/** [Claude] The checked agents, for the Add absence modal: only loaded agents can be checked, so the list has them all. */
+/** [Claude] The checked agents, for the Add absence modal: the selection keeps only loaded agents, so the list has them all. */
 const selectedAgents = computed(() =>
 	(dataList.value as WfmAgentAbsences[])
 		.map(({ agent }) => agent)
@@ -152,6 +152,16 @@ const selectedAgents = computed(() =>
 );
 
 const isAbsencesPopupOpen = ref(false);
+
+/**
+ * [Claude] A reload from page 1 keeps only the first page: unloaded agents leave the selection, so its count matches the modal.
+ * Not the store's `selected`: it compares whole rows, and a row changes with the period's absences.
+ */
+watch(dataList, (list) => {
+	selectedIds.value = selectedIds.value.filter((id) =>
+		(list as WfmAgentAbsences[]).some(({ agent }) => String(agent?.id) === id),
+	);
+});
 
 /**
  * [Claude] The scheduler's shown days, also on its first render: the `date` filter (`date.from`, `date.to`).
