@@ -10,17 +10,17 @@ import {
 import agentsRoutes from '../../modules/agents/router';
 import configurationRoutes from '../../modules/configuration/router';
 import schedulesRoutes from '../../modules/schedules/router';
-import { StartPageRouteName } from '../../modules/start-page/namespace';
 import startPageRoutes from '../../modules/start-page/router';
 import TheWfmWorkspace from '../components/the-wfm-workspace.vue';
 import AccessDenied from '../components/utils/access-denied-component.vue';
+import { RouteNames } from './_internals/RouteNames.enum';
 
 const routes: Array<RouteRecordRaw> = [
 	{
 		path: '/',
 		name: 'wfm-workspace',
 		redirect: {
-			name: StartPageRouteName,
+			name: RouteNames.StartPage,
 		},
 		component: TheWfmWorkspace,
 		meta: {

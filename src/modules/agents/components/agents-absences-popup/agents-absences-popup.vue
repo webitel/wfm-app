@@ -7,7 +7,7 @@
     @close="emit('close')"
   >
     <template #title>
-      {{ t('agentsAbsencesPopup.title') }}
+      {{ t('addAbsencePopup.title') }}
     </template>
 
     <template #main>
@@ -82,7 +82,7 @@ const tabComponents: Record<string, Component> = {
 
 const tabs = computed(() => [
 	{
-		text: t('agentsAbsencesPopup.absences'),
+		text: t('addAbsencePopup.absences'),
 		value: 'absences' as const,
 	},
 	{

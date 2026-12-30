@@ -13,7 +13,7 @@
       <wt-single-select
         v-model="item.typeId"
         :options="absenceTypes"
-        :placeholder="t('agentsAbsencesPopup.typeOfAbsence')"
+        :placeholder="t('addAbsencePopup.typeOfAbsence')"
         :show-clear="false"
         data-key="value"
         option-label="label"
@@ -72,7 +72,7 @@ const absenceTypes = computed(() =>
 const headers = computed(() => [
 	{
 		value: 'typeId',
-		text: t('agentsAbsencesPopup.typeOfAbsence'),
+		text: t('addAbsencePopup.typeOfAbsence'),
 	},
 	{
 		value: 'start',

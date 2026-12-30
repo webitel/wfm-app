@@ -62,9 +62,10 @@
           :agents="agents"
           :total="total"
           :next="next"
+          :loading="isLoading"
           :views="[SchedulerView.Week, SchedulerView.Month]"
           :is-absence-delete-disabled="!hasDeleteAccess"
-          @next="appendToDataList"
+          @load-more="appendToDataList"
           @change="changePeriod"
           @save-absence="saveAbsence"
           @delete-absence="deleteAbsence"
@@ -102,19 +103,20 @@ import {
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { useTableEmpty } from '@webitel/ui-sdk/src/modules/TableComponentModule/composables/useTableEmpty';
+import { isEqual } from 'lodash-es';
 import { storeToRefs } from 'pinia';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useUserAccessControl } from '../../../app/composables/useUserAccessControl';
-import { StartPageRouteName } from '../../start-page/namespace';
+import { RouteNames } from '../../../app/router/_internals/RouteNames.enum';
 import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
 import AgentsAbsencesPopup from './agents-absences-popup/agents-absences-popup.vue';
 import AgentsFiltersPanel from './agents-filters-panel.vue';
 
 const { t } = useI18n();
-const { close } = useClose(StartPageRouteName);
+const { close } = useClose(RouteNames.StartPage);
 
 /** [Claude] US_02.07: without Delete on agent absences the bin of the Absence popover is inactive. */
 const { hasDeleteAccess } = useUserAccessControl(WtObject.AgentAbsence);
@@ -138,7 +140,6 @@ const {
 	appendToDataList,
 	updatePage,
 	loadDataList,
-	$reset,
 } = agentAbsencesStore;
 
 /** [Claude] The store's agents with absences as the days of `wt-scheduler`. */
@@ -156,7 +157,7 @@ const date = ref(toIsoDay(new Date()));
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
 const selectedIds = ref<string[]>([]);
 
-/** [Claude] The checked agents, for the Add absence modal: only loaded agents can be checked, so the list has them all. */
+/** [Claude] The checked agents, for the Add absence modal: the selection keeps only loaded agents, so the list has them all. */
 const selectedAgents = computed(() =>
 	(dataList.value as WfmAgentAbsences[])
 		.map(({ agent }) => agent)
@@ -166,9 +167,20 @@ const selectedAgents = computed(() =>
 const isAbsencesPopupOpen = ref(false);
 
 /**
+ * [Claude] A reload from page 1 keeps only the first page: unloaded agents leave the selection, so its count matches the modal.
+ * Not the store's `selected`: it compares whole rows, and a row changes with the period's absences.
+ */
+watch(dataList, (list) => {
+	selectedIds.value = selectedIds.value.filter((id) =>
+		(list as WfmAgentAbsences[]).some(({ agent }) => String(agent?.id) === id),
+	);
+});
+
+/**
  * [Claude] The scheduler's shown days, also on its first render: the `date` filter (`date.from`, `date.to`).
- * The first one on each visit loads the agents, so the search never goes without a period; later ones reload them from page 1.
- * "First" is "no `date` filter yet": `$reset` drops the filters, but keeps the store's internal `isStoreSetUp`.
+ * The very first one loads the agents, so the search never goes without a period; later ones reload them from page 1.
+ * The store is not reset on leaving (its reset would reload without a period), so on a later visit the `date` filter is
+ * already there, and the first period of that visit only reloads the agents through the store's filters watcher.
  */
 const changePeriod = (value: WfmDateRange) => {
 	const isFirstPeriod = !hasFilter('date');
@@ -196,6 +208,16 @@ const chosenFilters = computed(() =>
 const hasFilters = computed(() =>
 	Object.keys(chosenFilters.value).some((name) => name !== 'search'),
 );
+
+/*
+ * [Claude] Other filters → another list: the selection drops the agents it may no longer show, as tables do on reload.
+ * `chosenFilters` is a new object on any filter change, `date` too, so it compares the values: a new period keeps the selection.
+ */
+watch(chosenFilters, (value, oldValue) => {
+	if (!isEqual(value, oldValue)) {
+		selectedIds.value = [];
+	}
+});
 
 /**
  * [Claude] No agent matches the chosen filters or the search: the placeholder instead of the scheduler (agents come for any period, so only they empty it).
@@ -274,10 +296,6 @@ const tab = computed(() => ({
 	text: t(`startPage.${WfmSections.Agents}.name`),
 	value: WfmSections.Agents,
 }));
-
-onUnmounted(() => {
-	$reset();
-});
 
 const path = computed(() => [
 	{
