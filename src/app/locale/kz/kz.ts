@@ -23,7 +23,9 @@ export default {
 		absences: 'Болмаулар',
 		typeOfAbsence: 'Болмау түрі',
 		agentName: 'Оператордың аты',
-		overlap: 'Болмау кезеңдері қиылыспауы керек',
+	},
+	validation: {
+		absencePeriodsNotOverlap: 'Болмау кезеңдері қиылыспауы керек',
 	},
 	configuration: {
 		lookups: 'Құжаттар',

@@ -23,7 +23,9 @@ export default {
 		absences: 'Ausencias',
 		typeOfAbsence: 'Tipo de ausencia',
 		agentName: 'Nombre del agente',
-		overlap: 'Los períodos de ausencia no deben superponerse',
+	},
+	validation: {
+		absencePeriodsNotOverlap: 'Los períodos de ausencia no deben superponerse',
 	},
 	configuration: {
 		lookups: 'Búsquedas',

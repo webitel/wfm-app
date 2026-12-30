@@ -23,7 +23,10 @@ export default {
 		absences: 'Absențe',
 		typeOfAbsence: 'Tipul absenței',
 		agentName: 'Numele agentului',
-		overlap: 'Perioadele de absență nu trebuie să se suprapună',
+	},
+	validation: {
+		absencePeriodsNotOverlap:
+			'Perioadele de absență nu trebuie să se suprapună',
 	},
 	configuration: {
 		lookups: 'Căutări',
