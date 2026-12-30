@@ -128,16 +128,19 @@ const RANGES: [
 	],
 ];
 
+/** [Claude] More agents than a page (10), so the Agents page scrolls and appends; the ranges go round, so every page has absences. */
+const AGENTS_COUNT = 30;
+
 let lastId = 0;
 
 export const agentAbsencesMock: WfmAgentAbsences[] = getTeamAgents(
 	{
 		id: '900',
 	},
-	RANGES.length,
+	AGENTS_COUNT,
 ).map((agent, index) => ({
 	agent,
-	absences: RANGES[index].flatMap(([type, from, days]) =>
+	absences: RANGES[index % RANGES.length].flatMap(([type, from, days]) =>
 		Array.from(
 			{
 				length: days,

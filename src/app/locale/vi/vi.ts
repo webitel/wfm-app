@@ -18,6 +18,9 @@ export default {
 			text: 'Bạn có thể tạo và quản lý lịch trình',
 		},
 	},
+	agents: {
+		emptyResult: 'Không tìm thấy kết quả',
+	},
 	addAbsencePopup: {
 		title: 'Thêm vắng mặt',
 		absences: 'Vắng mặt',

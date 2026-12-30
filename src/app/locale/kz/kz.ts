@@ -18,6 +18,9 @@ export default {
 			text: 'Сіз кестелерді жасай және басқара аласыз',
 		},
 	},
+	agents: {
+		emptyResult: 'Ештеңе табылмады',
+	},
 	addAbsencePopup: {
 		title: 'Болмауды қосу',
 		absences: 'Болмаулар',

@@ -18,6 +18,9 @@ export default {
 			text: 'Puedes crear y gestionar horarios',
 		},
 	},
+	agents: {
+		emptyResult: 'No se encontraron resultados',
+	},
 	addAbsencePopup: {
 		title: 'Añadir ausencia',
 		absences: 'Ausencias',

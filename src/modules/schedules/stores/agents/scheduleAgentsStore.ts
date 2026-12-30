@@ -1,6 +1,6 @@
+import { AgentsWorkingScheduleAPI } from '@webitel/api-services/api';
 import { createTableStore } from '@webitel/ui-datalist';
 
-import { AgentsWorkingScheduleAPI } from '../../api/agentsWorkingSchedule';
 import { SchedulesNamespace } from '../../namespace';
 
 /**
@@ -13,5 +13,6 @@ export const useScheduleAgentsStore = createTableStore(
 		apiModule: AgentsWorkingScheduleAPI,
 		headers: [],
 		disablePersistence: true,
+		isAppendDataList: true,
 	},
 );

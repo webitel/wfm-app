@@ -10,5 +10,6 @@ export const useAgentAbsencesStore = createTableStore(
 		apiModule: AgentAbsenceAPI,
 		headers: [],
 		disablePersistence: true,
+		isAppendDataList: true,
 	},
 );

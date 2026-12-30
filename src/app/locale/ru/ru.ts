@@ -18,6 +18,9 @@ export default {
 			text: 'Вы можете создавать и управлять расписаниями',
 		},
 	},
+	agents: {
+		emptyResult: 'Ничего не найдено',
+	},
 	addAbsencePopup: {
 		title: 'Добавить отсутствие',
 		absences: 'Отсутствия',

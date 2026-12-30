@@ -18,6 +18,9 @@ export default {
 			text: 'Siz jadval yaratishingiz va boshqarishingiz mumkin',
 		},
 	},
+	agents: {
+		emptyResult: 'Hech narsa topilmadi',
+	},
 	addAbsencePopup: {
 		title: "Yo'qlik qo'shish",
 		absences: "Yo'qliklar",
