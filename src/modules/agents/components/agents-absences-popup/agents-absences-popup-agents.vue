@@ -7,7 +7,7 @@
       <wt-single-select
         v-model="agentToAdd"
         :search-method="AgentAbsenceAPI.getLookup"
-        :placeholder="t('agentsAbsencesPopup.agentName')"
+        :placeholder="t('addAbsencePopup.agentName')"
         option-label="name"
       />
       <wt-button
