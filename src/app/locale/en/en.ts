@@ -18,6 +18,9 @@ export default {
 			text: 'You can create and manage schedules',
 		},
 	},
+	agents: {
+		emptyResult: 'No results were found',
+	},
 	configuration: {
 		lookups: 'Lookups',
 	},
