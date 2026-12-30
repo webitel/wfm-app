@@ -1,5 +1,5 @@
 <template>
-  <!-- [Claude] Figma Add absence (9431-49212): absences of several types for several agents, saved here. Shared by the Agents page (US_02.05) and a schedule page (US_05.17). -->
+  <!-- [Claude] Figma Add absence (9431-49212): absences of several types for several agents, saved here. Shared by the Agents page and a schedule page. -->
   <!-- [Claude] The page mounts it with `v-if` on each opening: the form starts over without resetting it here. -->
   <wt-popup
     :size="ComponentSize.MD"

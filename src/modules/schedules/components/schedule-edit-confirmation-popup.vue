@@ -1,5 +1,5 @@
 <template>
-  <!-- [Claude] Edit schedule confirmation (US_05.04): what saving does to the shifts. -->
+  <!-- [Claude] Edit schedule confirmation: what saving does to the shifts. -->
   <wt-confirm-dialog
     :callback="callback"
     :shown="shown"

@@ -1,5 +1,5 @@
 <template>
-  <!-- [Claude] The schedule page: the header and the week scheduler of its agents; shifts come with US_05.05. -->
+  <!-- [Claude] The schedule page: the header and the scheduler of its agents with the Forecast row. -->
   <wt-page-wrapper
     :actions-panel="false"
     class="opened-schedule"
@@ -18,7 +18,6 @@
         <wt-scheduler
           v-if="date"
           v-model:date="date"
-          v-model:selected-ids="selectedAgentIds"
           :agents="agentsDataList"
           :total="agentsAggs?.total"
           :next="agentsNext"
@@ -48,10 +47,7 @@ import type {
 import { utcDayTimestampToIsoDay } from '@webitel/api-services/utils';
 import { useClose } from '@webitel/ui-sdk/composables';
 import { WfmSections } from '@webitel/ui-sdk/enums';
-import {
-	type SchedulerForecast,
-	WtScheduler,
-} from '@webitel/ui-sdk/modules/Scheduler';
+import { WtScheduler } from '@webitel/ui-sdk/modules/Scheduler';
 import { storeToRefs } from 'pinia';
 import { computed, nextTick, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -92,11 +88,16 @@ const agentsAggs = computed(
 	() => aggs.value as AgentsWorkingScheduleListAggs | undefined,
 );
 
-/** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
-const selectedAgentIds = ref<string[]>([]);
-
 /** [Claude] Any day of the shown week, `YYYY-MM-DD`: the schedule's first day once it loads. */
 const date = ref('');
+
+/**
+ * [Claude] TEMP: the scheduler's own forecast type, taken from its prop: the lib doesn't export a type the API doesn't have yet.
+ * After `gen:api` brings `days` and `hours`, use `WfmReadWorkingScheduleForecastResponse` and drop it.
+ */
+type SchedulerForecast = NonNullable<
+	InstanceType<typeof WtScheduler>['$props']['forecast']
+>;
 
 /** [Claude] The agents the shown days need, per day and per hour: the scheduler's Forecast row (`{}` — the row with 0 until it loads). */
 const forecast = ref<SchedulerForecast>({});
@@ -107,23 +108,32 @@ const planned = ref<WfmReadWorkingSchedulePlannedResponse>();
 /** [Claude] The period of the last forecast request: a slower answer for a period already left is dropped, so it can't overwrite the shown one. */
 let forecastPeriod: WfmDateRange | undefined;
 
-/** [Claude] The Forecast row of the shown days: both at once, the forecast and what is planned. */
+/**
+ * [Claude] The Forecast row of the shown days: both at once, the forecast and what is planned.
+ * A failure is notified by the API; the row then shows 0, not the previous period's numbers under the new days.
+ */
 const loadForecast = async (period: WfmDateRange) => {
 	forecastPeriod = period;
-	const [forecastResponse, plannedResponse] = await Promise.all([
-		WorkingSchedulesAPI.getForecast({
-			itemId: props.id,
-			date: period,
-		}),
-		WorkingSchedulesAPI.getPlanned({
-			itemId: props.id,
-			date: period,
-		}),
-	]);
-	if (period !== forecastPeriod) return;
-	// [Claude] TEMP: the API type still has only `items`; drop the cast after `gen:api` brings `days` and `hours`.
-	forecast.value = forecastResponse as SchedulerForecast;
-	planned.value = plannedResponse;
+	try {
+		const [forecastResponse, plannedResponse] = await Promise.all([
+			WorkingSchedulesAPI.getForecast({
+				itemId: props.id,
+				date: period,
+			}),
+			WorkingSchedulesAPI.getPlanned({
+				itemId: props.id,
+				date: period,
+			}),
+		]);
+		if (period !== forecastPeriod) return;
+		// [Claude] TEMP: the API type still has only `items`; drop the cast after `gen:api` brings `days` and `hours`.
+		forecast.value = forecastResponse as SchedulerForecast;
+		planned.value = plannedResponse;
+	} catch {
+		if (period !== forecastPeriod) return;
+		forecast.value = {};
+		planned.value = undefined;
+	}
 };
 
 /**

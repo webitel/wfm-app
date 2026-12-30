@@ -203,7 +203,7 @@ const isActiveState = computed(
 
 /* [Claude] ------------------------------------------------- Edit confirmation */
 
-// [Claude] US_05.04: a new team or calendar deletes every shift.
+// [Claude] A new team or calendar deletes every shift.
 const isAssignmentChanged = computed(
 	() =>
 		!!schedule.value &&
@@ -211,7 +211,7 @@ const isAssignmentChanged = computed(
 			schedule.value.calendar?.id !== draft.value.calendar?.id),
 );
 
-// [Claude] US_05.04: a period that no longer covers the old one deletes the shifts outside it.
+// [Claude] A period that no longer covers the old one deletes the shifts outside it.
 const isPeriodNarrowed = computed(
 	() =>
 		!!schedule.value &&
@@ -241,7 +241,7 @@ const create = async () => {
 
 /**
  * [Claude] A draft saves its header, then the switch if it changed; an active schedule only the
- * switch. The contract makes them two calls, so it is not one atomic save as US_05.04 asks.
+ * switch. The contract makes them two calls, so it is not one atomic save as the spec asks.
  */
 const update = async ({
 	id,

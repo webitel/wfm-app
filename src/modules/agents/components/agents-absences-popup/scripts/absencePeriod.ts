@@ -1,5 +1,5 @@
 import type { WfmAbsenceType } from '@webitel/api-services/gen/models';
-import { dateToUtcDayTimestamp } from '@webitel/api-services/utils';
+import { getToday, getUserTimeZone } from '@webitel/api-services/utils';
 
 /**
  * [Claude] A row of the Absences tab: the type (none until chosen) and the period, both days included. `start`/`end` as time ranges are named,
@@ -11,9 +11,12 @@ export interface AbsencePeriod {
 	end: number;
 }
 
-/** [Claude] A new row: no type, both dates today (00:00 UTC), so they go to the backend as they are. Shared by the popup's first row and the tab's add. */
+/**
+ * [Claude] A new row: no type, both dates today (00:00 UTC), so they go to the backend as they are. Shared by the popup's first row and the tab's add.
+ * Today is the user's, as the scheduler shows it on the Agents page; `Date.parse('2026-12-30')` is 00:00 UTC of that day.
+ */
 export const getDefaultAbsencePeriod = (): AbsencePeriod => {
-	const today = Number(dateToUtcDayTimestamp(new Date()));
+	const today = Date.parse(getToday(getUserTimeZone()));
 	return {
 		start: today,
 		end: today,
