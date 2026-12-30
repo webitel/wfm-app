@@ -13,13 +13,14 @@ import schedulesRoutes from '../../modules/schedules/router';
 import startPageRoutes from '../../modules/start-page/router';
 import TheWfmWorkspace from '../components/the-wfm-workspace.vue';
 import AccessDenied from '../components/utils/access-denied-component.vue';
+import { RouteNames } from './_internals/RouteNames.enum';
 
 const routes: Array<RouteRecordRaw> = [
 	{
 		path: '/',
 		name: 'wfm-workspace',
 		redirect: {
-			name: 'the-start-page',
+			name: RouteNames.StartPage,
 		},
 		component: TheWfmWorkspace,
 		meta: {

@@ -52,3 +52,20 @@ npm run test:unit
 ```sh
 npm run lint
 ```
+
+## Dev API mocks (MSW)
+
+Modules whose backend API doesn't exist yet are mocked with [MSW](https://mswjs.io). The worker starts only in dev (`import.meta.env.DEV` in `src/main.ts`). Unmocked requests go to the real backend (`onUnhandledRequest: 'bypass'`). Neither `msw` nor the mock data end up in `dist`.
+
+### Add mocks for a new module
+
+1. Add the API module to `@webitel/api-services` (`src/api/clients/<module>`: generated service, `applyTransform`, `snakeToCamel`) and import it from `@webitel/api-services/api`.
+2. Put the data in `tests/mocks/<module>/<module>Mock.ts`, in the backend shape (snake_case, int64 as strings).
+3. Create `tests/mocks/<module>/handlers.ts`: `http.*(...)` handlers on `${import.meta.env.VITE_API_URL}<url>` (the URL of the contract, in one constant) that return the backend shape (`{ items, next }` for lists). Use the sorting, pagination, filter and error helpers from `tests/mocks/utils`.
+4. Add the handlers to `setupWorker(...)` in `tests/mocks/browser.ts`.
+
+### Remove mocks once the API exists
+
+1. Align the params and the response transform of the API module in `@webitel/api-services` with the contract.
+2. Delete `tests/mocks/<module>/` and drop its handlers from `tests/mocks/browser.ts`.
+3. When no handlers are left: delete `tests/mocks/`, `public/mockServiceWorker.js`, the `enableMocking` call in `src/main.ts`, and the `msw` devDependency plus the `msw` field in `package.json`.
