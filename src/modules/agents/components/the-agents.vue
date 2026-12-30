@@ -64,7 +64,7 @@
           :next="next"
           :loading="isLoading"
           :views="[SchedulerView.Week, SchedulerView.Month]"
-          :is-absence-delete-disabled="!hasDeleteAccess"
+          :can-delete-absence="hasDeleteAccess"
           @load-more="appendToDataList"
           @change="changePeriod"
           @save-absence="saveAbsence"
@@ -91,6 +91,7 @@ import type {
 	WfmAgentAbsences,
 	WfmDateRange,
 } from '@webitel/api-services/gen/models';
+import { getToday, getUserTimeZone } from '@webitel/api-services/utils';
 import { DynamicFilterSearchComponent as DynamicFilterSearch } from '@webitel/ui-datalist/filters';
 import { WtEmpty } from '@webitel/ui-sdk/components';
 import { useClose } from '@webitel/ui-sdk/composables';
@@ -99,7 +100,6 @@ import {
 	type SchedulerAbsenceChange,
 	type SchedulerCellSelection,
 	SchedulerView,
-	toIsoDay,
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { useTableEmpty } from '@webitel/ui-sdk/src/modules/TableComponentModule/composables/useTableEmpty';
@@ -118,7 +118,7 @@ import AgentsFiltersPanel from './agents-filters-panel.vue';
 const { t } = useI18n();
 const { close } = useClose(RouteNames.StartPage);
 
-/** [Claude] US_02.07: without Delete on agent absences the bin of the Absence popover is inactive. */
+/** [Claude] Without Delete on agent absences the bin of the Absence popover is inactive. */
 const { hasDeleteAccess } = useUserAccessControl(WtObject.AgentAbsence);
 
 const agentAbsencesStore = useAgentAbsencesStore();
@@ -152,7 +152,8 @@ const total = computed(
 	() => (aggs.value as AgentAbsenceListAggs | undefined)?.total,
 );
 
-const date = ref(toIsoDay(new Date()));
+/** [Claude] Today in the user's time zone, as the scheduler shows it on this page (no calendar here). */
+const date = ref(getToday(getUserTimeZone()));
 
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
 const selectedIds = ref<string[]>([]);
@@ -221,7 +222,7 @@ watch(chosenFilters, (value, oldValue) => {
 
 /**
  * [Claude] No agent matches the chosen filters or the search: the placeholder instead of the scheduler (agents come for any period, so only they empty it).
- * With a search its own text (US_02.04), else the default one of the filters (US_02.03).
+ * With a search its own text, else the default one of the filters.
  */
 const {
 	showEmpty,
@@ -249,7 +250,7 @@ const refresh = () => {
 	loadDataList();
 };
 
-/** [Claude] US_02.05: after SAVE the modal closes, the calendar reloads and the selection is dropped. */
+/** [Claude] After SAVE the modal closes, the calendar reloads and the selection is dropped. */
 const onAbsenceSaved = () => {
 	isAbsencesPopupOpen.value = false;
 	selectedIds.value = [];
@@ -257,7 +258,7 @@ const onAbsenceSaved = () => {
 };
 
 /**
- * [Claude] US_02.06: SAVE in the Absence popover writes the type over the period for that agent, by the rules of Add absence
+ * [Claude] SAVE in the Absence popover writes the type over the period for that agent, by the rules of Add absence
  * (another type is replaced). A refusal is notified by the API; the calendar reloads only after a save.
  */
 const saveAbsence = async (
@@ -280,7 +281,7 @@ const saveAbsence = async (
 };
 
 /**
- * [Claude] US_02.07: the bin in the Absence popover deletes that agent's absence of that day at once, with no confirmation,
+ * [Claude] The bin in the Absence popover deletes that agent's absence of that day at once, with no confirmation,
  * and the cell gets empty. A refusal is notified by the API; the calendar reloads only after a delete.
  */
 const deleteAbsence = async ({ agent, day }: SchedulerCellSelection) => {

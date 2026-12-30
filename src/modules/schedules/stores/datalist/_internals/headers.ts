@@ -3,7 +3,7 @@ import { FilterOption } from '@webitel/ui-datalist/filters';
 import { SortSymbols } from '@webitel/ui-sdk/src/scripts/sortQueryAdapters';
 
 // [Claude] Figma "Schedules directory" (8689:148834); sort by Name and Status, header filters on
-// [Claude] Team and Status (US_05.01, US_05.02).
+// [Claude] Team and Status.
 export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',

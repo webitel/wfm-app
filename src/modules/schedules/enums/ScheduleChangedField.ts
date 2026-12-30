@@ -1,4 +1,4 @@
-// [Claude] An edit of a schedule that deletes shifts on save (US_05.04).
+// [Claude] An edit of a schedule that deletes shifts on save.
 export const ScheduleChangedField = {
 	// [Claude] A narrower period: the shifts outside it are deleted.
 	Period: 'period',
