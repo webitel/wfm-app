@@ -23,7 +23,10 @@ export default {
 		absences: "Yo'qliklar",
 		typeOfAbsence: "Yo'qlik turi",
 		agentName: 'Agent ismi',
-		overlap: "Yo'qlik davrlari bir-biriga to'g'ri kelmasligi kerak",
+	},
+	validation: {
+		absencePeriodsNotOverlap:
+			"Yo'qlik davrlari bir-biriga to'g'ri kelmasligi kerak",
 	},
 	configuration: {
 		lookups: 'Kutubxonalar',

@@ -23,7 +23,10 @@ export default {
 		absences: 'Vắng mặt',
 		typeOfAbsence: 'Loại vắng mặt',
 		agentName: 'Tên tổng đài viên',
-		overlap: 'Các khoảng thời gian vắng mặt không được chồng lấn',
+	},
+	validation: {
+		absencePeriodsNotOverlap:
+			'Các khoảng thời gian vắng mặt không được chồng lấn',
 	},
 	configuration: {
 		lookups: 'Tra cứu',

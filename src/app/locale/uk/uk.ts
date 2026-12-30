@@ -23,7 +23,9 @@ export default {
 		absences: 'Відсутності',
 		typeOfAbsence: 'Тип відсутності',
 		agentName: "Ім'я оператора",
-		overlap: 'Періоди відсутностей не можуть перетинатися',
+	},
+	validation: {
+		absencePeriodsNotOverlap: 'Періоди відсутностей не можуть перетинатися',
 	},
 	configuration: {
 		lookups: 'Довідники',
