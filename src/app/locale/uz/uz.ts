@@ -18,6 +18,9 @@ export default {
 			text: 'Siz jadval yaratishingiz va boshqarishingiz mumkin',
 		},
 	},
+	agents: {
+		emptyResult: 'Hech narsa topilmadi',
+	},
 	configuration: {
 		lookups: 'Kutubxonalar',
 	},
