@@ -24,9 +24,20 @@
             :tabs="[tab]"
           />
           <wt-action-bar
-            :include="[IconAction.FILTERS, IconAction.REFRESH]"
+            :include="[IconAction.ADD, IconAction.FILTERS, IconAction.REFRESH]"
+            :disabled:add="!selectedIds.length"
+            @click:add="isAbsencesPopupOpen = true"
             @click:refresh="refresh"
           >
+            <template #search-bar>
+              <dynamic-filter-search
+                :filters-manager="filtersManager"
+                :is-filters-restoring="isFiltersRestoring"
+                @filter:add="addFilter"
+                @filter:update="updateFilter"
+                @filter:delete="deleteFilter"
+              />
+            </template>
             <template #filters>
               <wt-badge :hidden="!hasFilters">
                 <wt-icon-action
@@ -53,24 +64,40 @@
           :next="next"
           :loading="isLoading"
           :views="[SchedulerView.Week, SchedulerView.Month]"
+          :is-absence-delete-disabled="!hasDeleteAccess"
           @load-more="appendToDataList"
           @change="changePeriod"
+          @save-absence="saveAbsence"
+          @delete-absence="deleteAbsence"
         />
       </section>
+
+      <agents-absences-popup
+        v-if="isAbsencesPopupOpen"
+        :agents="selectedAgents"
+        @close="isAbsencesPopupOpen = false"
+        @saved="onAbsenceSaved"
+      />
     </template>
   </wt-page-wrapper>
 </template>
 
 <script setup lang="ts">
-import type { AgentAbsenceListAggs } from '@webitel/api-services/api';
+import {
+	AgentAbsenceAPI,
+	type AgentAbsenceListAggs,
+} from '@webitel/api-services/api';
 import type {
 	WfmAgentAbsences,
 	WfmDateRange,
 } from '@webitel/api-services/gen/models';
+import { DynamicFilterSearchComponent as DynamicFilterSearch } from '@webitel/ui-datalist/filters';
 import { WtEmpty } from '@webitel/ui-sdk/components';
 import { useClose } from '@webitel/ui-sdk/composables';
-import { IconAction, WfmSections } from '@webitel/ui-sdk/enums';
+import { IconAction, WfmSections, WtObject } from '@webitel/ui-sdk/enums';
 import {
+	type SchedulerAbsenceChange,
+	type SchedulerCellSelection,
 	SchedulerView,
 	toIsoDay,
 	WtScheduler,
@@ -81,21 +108,35 @@ import { storeToRefs } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useUserAccessControl } from '../../../app/composables/useUserAccessControl';
 import { RouteNames } from '../../../app/router/_internals/RouteNames.enum';
 import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
+import AgentsAbsencesPopup from './agents-absences-popup/agents-absences-popup.vue';
 import AgentsFiltersPanel from './agents-filters-panel.vue';
 
 const { t } = useI18n();
 const { close } = useClose(RouteNames.StartPage);
 
+/** [Claude] US_02.07: without Delete on agent absences the bin of the Absence popover is inactive. */
+const { hasDeleteAccess } = useUserAccessControl(WtObject.AgentAbsence);
+
 const agentAbsencesStore = useAgentAbsencesStore();
-const { dataList, aggs, next, error, isLoading, filtersManager } =
-	storeToRefs(agentAbsencesStore);
+const {
+	dataList,
+	aggs,
+	next,
+	error,
+	isLoading,
+	filtersManager,
+	isFiltersRestoring,
+} = storeToRefs(agentAbsencesStore);
 const {
 	initialize,
 	hasFilter,
 	addFilter,
+	updateFilter,
+	deleteFilter,
 	appendToDataList,
 	updatePage,
 	loadDataList,
@@ -116,6 +157,25 @@ const date = ref(toIsoDay(new Date()));
 /** [Claude] The ids of the agents checked in the scheduler, for the bulk actions. */
 const selectedIds = ref<string[]>([]);
 
+/** [Claude] The checked agents, for the Add absence modal: the selection keeps only loaded agents, so the list has them all. */
+const selectedAgents = computed(() =>
+	(dataList.value as WfmAgentAbsences[])
+		.map(({ agent }) => agent)
+		.filter((agent) => selectedIds.value.includes(String(agent?.id))),
+);
+
+const isAbsencesPopupOpen = ref(false);
+
+/**
+ * [Claude] A reload from page 1 keeps only the first page: unloaded agents leave the selection, so its count matches the modal.
+ * Not the store's `selected`: it compares whole rows, and a row changes with the period's absences.
+ */
+watch(dataList, (list) => {
+	selectedIds.value = selectedIds.value.filter((id) =>
+		(list as WfmAgentAbsences[]).some(({ agent }) => String(agent?.id) === id),
+	);
+});
+
 /**
  * [Claude] The scheduler's shown days, also on its first render: the `date` filter (`date.from`, `date.to`).
  * The very first one loads the agents, so the search never goes without a period; later ones reload them from page 1.
@@ -135,7 +195,7 @@ const changePeriod = (value: WfmDateRange) => {
 
 const isFiltersPanel = ref(false);
 
-/** [Claude] The filters chosen in the panel: all but `date`, the shown period, which is always there. */
+/** [Claude] The filters chosen in the panel and the search: all but `date`, the shown period, which is always there. */
 const chosenFilters = computed(() =>
 	filtersManager.value.getAllValues({
 		exclude: [
@@ -144,7 +204,10 @@ const chosenFilters = computed(() =>
 	}),
 );
 
-const hasFilters = computed(() => !!Object.keys(chosenFilters.value).length);
+/** [Claude] The badge of the filters icon: the panel's filters, not the search. */
+const hasFilters = computed(() =>
+	Object.keys(chosenFilters.value).some((name) => name !== 'search'),
+);
 
 /*
  * [Claude] Other filters → another list: the selection drops the agents it may no longer show, as tables do on reload.
@@ -156,21 +219,76 @@ watch(chosenFilters, (value, oldValue) => {
 	}
 });
 
-/** [Claude] No agent matches the chosen filters: the placeholder instead of the scheduler (agents come for any period, so only filters empty it). */
+/**
+ * [Claude] No agent matches the chosen filters or the search: the placeholder instead of the scheduler (agents come for any period, so only they empty it).
+ * With a search its own text (US_02.04), else the default one of the filters (US_02.03).
+ */
 const {
 	showEmpty,
 	image: imageEmpty,
 	text: textEmpty,
-} = useTableEmpty({
-	dataList,
-	error,
-	filters: chosenFilters,
-	isLoading,
-});
+} = useTableEmpty(
+	{
+		dataList,
+		error,
+		filters: chosenFilters,
+		isLoading,
+	},
+	() =>
+		chosenFilters.value.search
+			? {
+					text: {
+						filters: t('agents.emptyResult'),
+					},
+				}
+			: {},
+);
 
 const refresh = () => {
 	updatePage(1);
 	loadDataList();
+};
+
+/** [Claude] US_02.05: after SAVE the modal closes, the calendar reloads and the selection is dropped. */
+const onAbsenceSaved = () => {
+	isAbsencesPopupOpen.value = false;
+	selectedIds.value = [];
+	refresh();
+};
+
+/**
+ * [Claude] US_02.06: SAVE in the Absence popover writes the type over the period for that agent, by the rules of Add absence
+ * (another type is replaced). A refusal is notified by the API; the calendar reloads only after a save.
+ */
+const saveAbsence = async (
+	{ agent }: SchedulerCellSelection,
+	{ absence, date }: SchedulerAbsenceChange,
+) => {
+	await AgentAbsenceAPI.addBulk({
+		items: [
+			{
+				typeId: absence,
+				dateFrom: date.from,
+				dateTo: date.to,
+			},
+		],
+		agentIds: [
+			String(agent.id),
+		],
+	});
+	refresh();
+};
+
+/**
+ * [Claude] US_02.07: the bin in the Absence popover deletes that agent's absence of that day at once, with no confirmation,
+ * and the cell gets empty. A refusal is notified by the API; the calendar reloads only after a delete.
+ */
+const deleteAbsence = async ({ agent, day }: SchedulerCellSelection) => {
+	await AgentAbsenceAPI.delete({
+		id: day.absenceId,
+		agentId: agent.id,
+	});
+	refresh();
 };
 
 /** [Claude] The page's only tab, per Figma. */

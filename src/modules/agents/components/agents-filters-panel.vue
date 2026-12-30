@@ -29,11 +29,12 @@ const agentAbsencesStore = useAgentAbsencesStore();
 const { filtersManager } = storeToRefs(agentAbsencesStore);
 const { addFilter, updateFilter, deleteFilter } = agentAbsencesStore;
 
-/** [Claude] Clears the chosen filters; the `date` filter is the shown period, so it stays. */
+/** [Claude] Clears the panel's filters; `date` (the shown period) and `search` (the header's search bar) are not in the panel, so they stay. */
 const resetFilters = () => {
 	filtersManager.value.reset({
 		exclude: [
 			'date',
+			'search',
 		],
 	});
 };
