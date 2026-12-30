@@ -21,6 +21,16 @@ export default {
 	agents: {
 		emptyResult: 'Nu s-au găsit rezultate',
 	},
+	addAbsencePopup: {
+		title: 'Adaugă absență',
+		absences: 'Absențe',
+		typeOfAbsence: 'Tipul absenței',
+		agentName: 'Numele agentului',
+	},
+	validation: {
+		absencePeriodsNotOverlap:
+			'Perioadele de absență nu trebuie să se suprapună',
+	},
 	configuration: {
 		lookups: 'Căutări',
 	},

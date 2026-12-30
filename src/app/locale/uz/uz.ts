@@ -21,6 +21,16 @@ export default {
 	agents: {
 		emptyResult: 'Hech narsa topilmadi',
 	},
+	addAbsencePopup: {
+		title: "Yo'qlik qo'shish",
+		absences: "Yo'qliklar",
+		typeOfAbsence: "Yo'qlik turi",
+		agentName: 'Agent ismi',
+	},
+	validation: {
+		absencePeriodsNotOverlap:
+			"Yo'qlik davrlari bir-biriga to'g'ri kelmasligi kerak",
+	},
 	configuration: {
 		lookups: 'Kutubxonalar',
 	},

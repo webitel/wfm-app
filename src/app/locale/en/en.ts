@@ -21,6 +21,15 @@ export default {
 	agents: {
 		emptyResult: 'No results were found',
 	},
+	addAbsencePopup: {
+		title: 'Add absence',
+		absences: 'Absences',
+		typeOfAbsence: 'Type of absence',
+		agentName: 'Agent name',
+	},
+	validation: {
+		absencePeriodsNotOverlap: 'Absence periods must not overlap',
+	},
 	configuration: {
 		lookups: 'Lookups',
 	},

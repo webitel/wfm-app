@@ -21,6 +21,15 @@ export default {
 	agents: {
 		emptyResult: 'Ничего не найдено',
 	},
+	addAbsencePopup: {
+		title: 'Добавить отсутствие',
+		absences: 'Отсутствия',
+		typeOfAbsence: 'Тип отсутствия',
+		agentName: 'Имя оператора',
+	},
+	validation: {
+		absencePeriodsNotOverlap: 'Периоды отсутствий не могут пересекаться',
+	},
 	configuration: {
 		lookups: 'Справочники',
 	},

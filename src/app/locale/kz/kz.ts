@@ -21,6 +21,15 @@ export default {
 	agents: {
 		emptyResult: 'Ештеңе табылмады',
 	},
+	addAbsencePopup: {
+		title: 'Болмауды қосу',
+		absences: 'Болмаулар',
+		typeOfAbsence: 'Болмау түрі',
+		agentName: 'Оператордың аты',
+	},
+	validation: {
+		absencePeriodsNotOverlap: 'Болмау кезеңдері қиылыспауы керек',
+	},
 	configuration: {
 		lookups: 'Құжаттар',
 	},

@@ -21,6 +21,16 @@ export default {
 	agents: {
 		emptyResult: 'Không tìm thấy kết quả',
 	},
+	addAbsencePopup: {
+		title: 'Thêm vắng mặt',
+		absences: 'Vắng mặt',
+		typeOfAbsence: 'Loại vắng mặt',
+		agentName: 'Tên tổng đài viên',
+	},
+	validation: {
+		absencePeriodsNotOverlap:
+			'Các khoảng thời gian vắng mặt không được chồng lấn',
+	},
 	configuration: {
 		lookups: 'Tra cứu',
 	},

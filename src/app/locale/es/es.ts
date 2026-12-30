@@ -21,6 +21,15 @@ export default {
 	agents: {
 		emptyResult: 'No se encontraron resultados',
 	},
+	addAbsencePopup: {
+		title: 'Añadir ausencia',
+		absences: 'Ausencias',
+		typeOfAbsence: 'Tipo de ausencia',
+		agentName: 'Nombre del agente',
+	},
+	validation: {
+		absencePeriodsNotOverlap: 'Los períodos de ausencia no deben superponerse',
+	},
 	configuration: {
 		lookups: 'Búsquedas',
 	},
