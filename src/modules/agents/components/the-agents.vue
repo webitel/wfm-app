@@ -62,8 +62,9 @@
           :agents="agents"
           :total="total"
           :next="next"
+          :loading="isLoading"
           :views="[SchedulerView.Week, SchedulerView.Month]"
-          @next="appendToDataList"
+          @load-more="appendToDataList"
           @change="changePeriod"
         />
       </section>
@@ -94,18 +95,19 @@ import {
 	WtScheduler,
 } from '@webitel/ui-sdk/modules/Scheduler';
 import { useTableEmpty } from '@webitel/ui-sdk/src/modules/TableComponentModule/composables/useTableEmpty';
+import { isEqual } from 'lodash-es';
 import { storeToRefs } from 'pinia';
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { StartPageRouteName } from '../../start-page/namespace';
+import { RouteNames } from '../../../app/router/_internals/RouteNames.enum';
 import { toAgentSchedule } from '../scripts/toAgentSchedule';
 import { useAgentAbsencesStore } from '../stores/agentAbsencesStore';
 import AgentsAbsencesPopup from './agents-absences-popup/agents-absences-popup.vue';
 import AgentsFiltersPanel from './agents-filters-panel.vue';
 
 const { t } = useI18n();
-const { close } = useClose(StartPageRouteName);
+const { close } = useClose(RouteNames.StartPage);
 
 const agentAbsencesStore = useAgentAbsencesStore();
 const {
@@ -126,7 +128,6 @@ const {
 	appendToDataList,
 	updatePage,
 	loadDataList,
-	$reset,
 } = agentAbsencesStore;
 
 /** [Claude] The store's agents with absences as the days of `wt-scheduler`. */
@@ -165,8 +166,9 @@ watch(dataList, (list) => {
 
 /**
  * [Claude] The scheduler's shown days, also on its first render: the `date` filter (`date.from`, `date.to`).
- * The first one on each visit loads the agents, so the search never goes without a period; later ones reload them from page 1.
- * "First" is "no `date` filter yet": `$reset` drops the filters, but keeps the store's internal `isStoreSetUp`.
+ * The very first one loads the agents, so the search never goes without a period; later ones reload them from page 1.
+ * The store is not reset on leaving (its reset would reload without a period), so on a later visit the `date` filter is
+ * already there, and the first period of that visit only reloads the agents through the store's filters watcher.
  */
 const changePeriod = (value: WfmDateRange) => {
 	const isFirstPeriod = !hasFilter('date');
@@ -194,6 +196,16 @@ const chosenFilters = computed(() =>
 const hasFilters = computed(() =>
 	Object.keys(chosenFilters.value).some((name) => name !== 'search'),
 );
+
+/*
+ * [Claude] Other filters → another list: the selection drops the agents it may no longer show, as tables do on reload.
+ * `chosenFilters` is a new object on any filter change, `date` too, so it compares the values: a new period keeps the selection.
+ */
+watch(chosenFilters, (value, oldValue) => {
+	if (!isEqual(value, oldValue)) {
+		selectedIds.value = [];
+	}
+});
 
 /**
  * [Claude] No agent matches the chosen filters or the search: the placeholder instead of the scheduler (agents come for any period, so only they empty it).
@@ -237,10 +249,6 @@ const tab = computed(() => ({
 	text: t(`startPage.${WfmSections.Agents}.name`),
 	value: WfmSections.Agents,
 }));
-
-onUnmounted(() => {
-	$reset();
-});
 
 const path = computed(() => [
 	{

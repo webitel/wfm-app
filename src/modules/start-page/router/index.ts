@@ -1,12 +1,11 @@
 import type { RouteRecordRaw } from 'vue-router';
-
+import { RouteNames } from '../../../app/router/_internals/RouteNames.enum';
 import TheStartPage from '../components/the-start-page.vue';
-import { StartPageRouteName } from '../namespace';
 
 const startPageRoutes: RouteRecordRaw[] = [
 	{
 		path: '/start-page',
-		name: StartPageRouteName,
+		name: RouteNames.StartPage,
 		component: TheStartPage,
 	},
 ];
